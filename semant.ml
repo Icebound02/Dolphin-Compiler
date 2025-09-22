@@ -10,17 +10,52 @@ let typecheck_typ = function
 | Ast.Int -> TAst.Int
 | Ast.Bool -> TAst.Bool
 
+let typecheck_binop = function
+| Ast.Plus -> TAst.Plus
+| Ast.Minus -> TAst.Minus
+| Ast.Mul -> TAst.Mul
+| Ast.Div -> TAst.Div
+| Ast.Rem -> TAst.Rem
+| Ast.Lt -> TAst.Lt
+| Ast.Le -> TAst.Le
+| Ast.Gt -> TAst.Gt
+| Ast.Ge -> TAst.Ge
+| Ast.Lor -> TAst.Lor
+| Ast.Land -> TAst.Land
+| Ast.Eq -> TAst.Eq
+| Ast.NEq -> TAst.NEq
+
+
 (* should return a pair of a typed expression and its inferred type. you can/should use typecheck_expr inside infertype_expr. *)
-let rec infertype_expr env expr =
+let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   match expr with
-  | _ -> raise Unimplemented
-and infertype_lval env lvl =
+  | Ast.Integer {int = i} -> TAst.Integer {int = i}, RetTyp Int
+  | Ast.Boolean {bool = b} -> TAst.Boolean {bool = b}, RetTyp Bool
+    | Ast.BinOp {left = lexpr; op = bop; right = rexpr;} -> (match bop with
+      | Plus| Minus | Mul | Div | Rem -> let ltexpr = typecheck_expr env lexpr (RetTyp Int) in
+       let rtexpr = typecheck_expr env rexpr (RetTyp Int) in TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Int}, RetTyp Int
+      | Lt | Le | Gt | Ge -> let ltexpr = typecheck_expr env lexpr (RetTyp Int) in
+       let rtexpr = typecheck_expr env rexpr (RetTyp Int) in TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
+      | Eq | NEq -> let (ltexpr, ltype) = infertype_expr env lexpr in let (rtexpr, rtype) = infertype_expr env rexpr in (match (ltype, rtype) with
+                                                                                          | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool -> TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
+                                                                                          | _ -> TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
+      | Lor | Land -> let ltexpr = typecheck_expr env lexpr (RetTyp Bool) in let rtexpr = typecheck_expr env rexpr (RetTyp Bool) in
+                                  TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool)                                   
+  | Ast.UnOp {op = unop; operand = expr} -> raise Unimplemented
+  | Ast.Lval i -> raise Unimplemented
+  | Ast.Assignment {lvl = lval; rhs = expr} -> raise Unimplemented
+  | Ast.Call {fname = indent; args = exprls} -> raise Unimplemented
+
+(*      let (lexprt, ltp) = infertype_expr env lexpr in
+      let (rexprt, rtp) = infertype_expr env rexpr in  *)
+
+  and infertype_lval env lvl =
   match lvl with
   | _ -> raise Unimplemented
 (* checks that an expression has the required type tp by inferring the type and comparing it to tp. *)
-and typecheck_expr env expr tp =
+and typecheck_expr env expr (tp:TAst.rettyp) : TAst.expr =
   let texpr, texprtp = infertype_expr env expr in
-  if texprtp <> tp then raise Unimplemented;
+  if texprtp <> tp then raise Unimplemented  else
   texpr
 
 (* should check the validity of a statement and produce the corresponding typed statement. Should use typecheck_expr and/or infertype_expr as necessary. *)
