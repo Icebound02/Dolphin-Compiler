@@ -1,1 +1,3 @@
-(lang dune 3.20)
+(lang dune 3.10)
+
+(name dolphin)

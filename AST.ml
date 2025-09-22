@@ -1,7 +1,8 @@
 (* -- Use this in your solution without modifications *)
+
 type ident = Ident of {name : string;}
 
-type typ = Int | Bool
+type typ = | Int | Bool
 
 type binop =
 | Plus | Minus | Mul | Div | Rem | Lt | Le | Gt | Ge | Lor | Land | Eq | NEq
