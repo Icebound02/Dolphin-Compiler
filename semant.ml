@@ -45,16 +45,23 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   | Ast.UnOp {op = unop; operand = expr} -> (match unop with 
     | Neg -> let texpr = typecheck_expr env expr (RetTyp Int) in TAst.UnOp {op = TAst.Neg; operand = texpr; tp = TAst.Int}, RetTyp Int
     | Lnot -> let texpr = typecheck_expr env expr (RetTyp Bool) in TAst.UnOp {op = TAst.Lnot; operand = texpr; tp = TAst.Bool}, RetTyp Bool)
-  | Ast.Lval i -> raise Unimplemented
-  | Ast.Assignment {lvl = lval; rhs = expr} -> raise Unimplemented
-  | Ast.Call {fname = indent; args = exprls} -> raise Unimplemented
+  | Ast.Lval lval -> let tlvl, tp = infertype_lval env lval in TAst.Lval tlvl, tp
+  | Ast.Assignment {lvl = lval; rhs = expr} -> let tlvl, lvltp = infertype_lval env lval in let texpr, exprt = infertype_expr env expr in (match (lvltp, exprt) with
+                                                                  | RetTyp Int, RetTyp Int -> TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Int}, exprt
+                                                                  | RetTyp Bool, RetTyp Bool -> TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Bool}, exprt
+                                                                  | _ -> typecheck_expr env expr lvltp, RetTyp ErrorType)
+  | Ast.Call {fname = ident; args = exprls} -> raise Unimplemented
 
-(*      let (lexprt, ltp) = infertype_expr env lexpr in
-      let (rexprt, rtp) = infertype_expr env rexpr in  *)
 
-  and infertype_lval env lvl =
+
+  and infertype_lval env lvl : (TAst.lval * TAst.rettyp) =
   match lvl with
-  | _ -> raise Unimplemented
+  | Var (Ident i) -> let r = Env.lookup_var_fun env (Symbol.symbol i.name) in (match r with 
+      | Some varOrFun -> (match varOrFun with 
+            | Var (t) ->  TAst.Var {ident = (Ident {sym = Symbol.symbol i.name}); tp = t}, RetTyp t
+            | Fun (_) -> TAst.Var {ident = (Ident {sym = Symbol.symbol i.name}); tp = ErrorType}, RetTyp ErrorType) 
+      | None -> TAst.Var {ident = (Ident {sym = Symbol.symbol i.name}); tp = ErrorType}, RetTyp ErrorType
+        )
 (* checks that an expression has the required type tp by inferring the type and comparing it to tp. *)
 and typecheck_expr (env : Env.environment) expr (tp:TAst.rettyp) : TAst.expr =
   let texpr, texprtp = infertype_expr env expr in
