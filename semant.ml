@@ -50,7 +50,13 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                                                                   | RetTyp Int, RetTyp Int -> TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Int}, exprt
                                                                   | RetTyp Bool, RetTyp Bool -> TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Bool}, exprt
                                                                   | _ -> typecheck_expr env expr lvltp, RetTyp ErrorType)
-  | Ast.Call {fname = ident; args = exprls} -> raise Unimplemented
+  | Ast.Call {fname = (Ident i); args = exprls} -> let f = Env.lookup_var_fun env (Symbol.symbol i.name) in 
+                (match f with
+                  | Some (Fun (FunTyp {ret = rtp; params = prmls})) -> if List.length exprls <> List.length prmls then (*err*)raise Unimplemented else                     
+                          let ipm = List.for_all2 (fun x y -> let tp = (match x with | TAst.Param {typ = tp; _} -> tp) in let texpr, typ = infertype_expr env y in typ = RetTyp tp) prmls exprls in raise Unimplemented              
+                  | Some (Var _) -> (*error*) raise Unimplemented
+                  | None _ -> (*Error*) raise Unimplemented
+                )
 
 
 
