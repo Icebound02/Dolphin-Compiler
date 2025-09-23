@@ -5,7 +5,10 @@ module TPretty = TypedPretty
 
 type error =
 | TypeMismatch of {expected : TAst.rettyp; actual : TAst.rettyp}
-| InccorrectParamLength of {expected : int; actual : int}
+| IncorrectParamLength of {expected : int; actual : int}
+| FunParamTypeMismatch of {expected : TAst.rettyp; actual : TAst.rettyp}
+| ExpectedFunctionIdentifier of {name : string}
+| IdentifierDoesNotExist of {name : string}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -14,6 +17,17 @@ let error_to_string err =
   | TypeMismatch {expected; actual; _} -> 
       Printf.sprintf "Type mismatch: expected %s but found %s." 
         (TPretty.rettyp_to_string expected) (TPretty.rettyp_to_string actual)
-  | InccorrectParamLength {expected; actual; _} -> 
+  | IncorrectParamLength {expected; actual; _} -> 
     Printf.sprintf "Incorrect Param List Length: expected %s but found %s." 
         (string_of_int expected) (string_of_int actual)
+  | FunParamTypeMismatch {expected; actual; _} ->
+    Printf.sprintf "Type mismatch in function parameter call: expected %s but found %s." 
+        (TPretty.rettyp_to_string expected) (TPretty.rettyp_to_string actual)
+  | ExpectedFunctionIdentifier {name; _} ->
+    Printf.sprintf "Expected a function identifier but found a variable identifier: %s." 
+        (name)
+  | IdentifierDoesNotExist {name; _} ->
+    Printf.sprintf "Identifier \"%s\" is not declared" 
+        (name)
+
+    

@@ -51,12 +51,36 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                                                                   | RetTyp Bool, RetTyp Bool -> TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Bool}, exprt
                                                                   | _ -> typecheck_expr env expr lvltp, RetTyp ErrorType)
   | Ast.Call {fname = (Ident i); args = exprls} -> let f = Env.lookup_var_fun env (Symbol.symbol i.name) in 
+                
+            let tident = TAst.Ident {sym = Symbol.symbol i.name} in (* Convert the ident to a Typed ast ident*)
+            let targs = List.map (fun x -> let texpr, _ = infertype_expr env x in texpr) exprls in (* Convert all the expr params to typed ast expr params*)
                 (match f with
-                  | Some (Fun (FunTyp {ret = rtp; params = prmls})) -> let l1_length = List.length exprls in let l2_length = List.length prmls in if l1_length <> l2_length then env.errors := !(env.errors) @ [Errors.InccorrectParamLength {expected = l1_length; actual = l2_length}] ; ((TAst.Call {fname = (Ident {sym = Symbol.symbol i.name}); args = List.map (fun x -> let texpr, _ = infertype_expr env x in texpr) exprls; tp = rtp}, rtp), rtp) else                     
-                          let ipm = List.for_all2 (fun x y -> let tp = (match x with | TAst.Param {typ = tp; _} -> tp) in let texpr, typ = infertype_expr env y in typ = RetTyp tp) prmls exprls in
-                          if not ipm then (*err*) raise Unimplemented else TAst.Call {fname = (Ident {sym = Symbol.symbol i.name}); args = List.map (fun x -> let texpr, _ = infertype_expr env x in texpr) exprls; tp = rtp}, rtp    
-                  | Some (Var _) -> (*error*) raise Unimplemented
-                  | None _ -> (*Error*) raise Unimplemented
+                  | Some (Fun (FunTyp {ret = rtp; params = prmls})) -> 
+                      let l1_length = List.length exprls in (*Actual length of the expr parameter list*) 
+                      let l2_length = List.length prmls in (*Expected Length of the parameters*)
+                      if l1_length <> l2_length (*Check if the actual params length matches the expected*)
+                        then 
+                          let _ = env.errors := !(env.errors) @ [Errors.IncorrectParamLength {expected = l1_length; actual = l2_length}] in (* Update the environment with the errors*)
+                          TAst.Call {fname = tident; args = targs; tp = rtp}, rtp 
+                        else                     
+                          let is_param_types_correct = List.for_all2 
+                          (fun (TAst.Param {typ = tp; _}) y ->
+                            let _, typ = infertype_expr env y in 
+                              if typ = RetTyp tp
+                                then let _ = env.errors := !(env.errors) @ [Errors.FunParamTypeMismatch {expected = RetTyp tp; actual = typ}] in
+                                  true
+                                else 
+                                    false
+                                ) prmls exprls in
+                          if is_param_types_correct 
+                            then TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
+                            else TAst.Call {fname = tident; args = targs; tp = rtp}, rtp    
+                  | Some (Var _) -> (* This is the case where a variable identifier is used as a function call - not allowed*)
+                        env.errors := !(env.errors) @ [Errors.ExpectedFunctionIdentifier {name = i.name}] ;
+                        TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
+                  | None -> (* Case where the identifier was not found in the environment. *)
+                        env.errors := !(env.errors) @ [Errors.IdentifierDoesNotExist {name = i.name}] ;
+                        TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                 )
 
 
