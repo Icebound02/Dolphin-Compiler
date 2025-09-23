@@ -26,6 +26,7 @@ let typecheck_binop = function
 | Ast.NEq -> TAst.NEq
 
 
+
 (* should return a pair of a typed expression and its inferred type. you can/should use typecheck_expr inside infertype_expr. *)
 let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   match expr with
@@ -41,7 +42,9 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                                                                                           | _ -> TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
       | Lor | Land -> let ltexpr = typecheck_expr env lexpr (RetTyp Bool) in let rtexpr = typecheck_expr env rexpr (RetTyp Bool) in
                                   TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool)                                   
-  | Ast.UnOp {op = unop; operand = expr} -> raise Unimplemented
+  | Ast.UnOp {op = unop; operand = expr} -> (match unop with 
+    | Neg -> let texpr = typecheck_expr env expr (RetTyp Int) in TAst.UnOp {op = TAst.Neg; operand = texpr; tp = TAst.Int}, RetTyp Int
+    | Lnot -> let texpr = typecheck_expr env expr (RetTyp Bool) in TAst.UnOp {op = TAst.Lnot; operand = texpr; tp = TAst.Bool}, RetTyp Bool)
   | Ast.Lval i -> raise Unimplemented
   | Ast.Assignment {lvl = lval; rhs = expr} -> raise Unimplemented
   | Ast.Call {fname = indent; args = exprls} -> raise Unimplemented
