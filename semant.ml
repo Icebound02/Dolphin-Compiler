@@ -52,8 +52,9 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                                                                   | _ -> typecheck_expr env expr lvltp, RetTyp ErrorType)
   | Ast.Call {fname = (Ident i); args = exprls} -> let f = Env.lookup_var_fun env (Symbol.symbol i.name) in 
                 (match f with
-                  | Some (Fun (FunTyp {ret = rtp; params = prmls})) -> if List.length exprls <> List.length prmls then (*err*)raise Unimplemented else                     
-                          let ipm = List.for_all2 (fun x y -> let tp = (match x with | TAst.Param {typ = tp; _} -> tp) in let texpr, typ = infertype_expr env y in typ = RetTyp tp) prmls exprls in raise Unimplemented              
+                  | Some (Fun (FunTyp {ret = rtp; params = prmls})) -> let l1_length = List.length exprls in let l2_length = List.length prmls in if l1_length <> l2_length then env.errors := !(env.errors) @ [Errors.InccorrectParamLength {expected = l1_length; actual = l2_length}] ; ((TAst.Call {fname = (Ident {sym = Symbol.symbol i.name}); args = List.map (fun x -> let texpr, _ = infertype_expr env x in texpr) exprls; tp = rtp}, rtp), rtp) else                     
+                          let ipm = List.for_all2 (fun x y -> let tp = (match x with | TAst.Param {typ = tp; _} -> tp) in let texpr, typ = infertype_expr env y in typ = RetTyp tp) prmls exprls in
+                          if not ipm then (*err*) raise Unimplemented else TAst.Call {fname = (Ident {sym = Symbol.symbol i.name}); args = List.map (fun x -> let texpr, _ = infertype_expr env x in texpr) exprls; tp = rtp}, rtp    
                   | Some (Var _) -> (*error*) raise Unimplemented
                   | None _ -> (*Error*) raise Unimplemented
                 )
