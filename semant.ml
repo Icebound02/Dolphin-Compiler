@@ -53,9 +53,9 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   match lvl with
   | _ -> raise Unimplemented
 (* checks that an expression has the required type tp by inferring the type and comparing it to tp. *)
-and typecheck_expr env expr (tp:TAst.rettyp) : TAst.expr =
+and typecheck_expr (env : Env.environment) expr (tp:TAst.rettyp) : TAst.expr =
   let texpr, texprtp = infertype_expr env expr in
-  if texprtp <> tp then raise Unimplemented  else
+  if texprtp <> tp then env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = tp; actual = texprtp}] ;
   texpr
 
 (* should check the validity of a statement and produce the corresponding typed statement. Should use typecheck_expr and/or infertype_expr as necessary. *)
