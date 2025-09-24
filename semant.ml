@@ -131,8 +131,7 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
 let typecheck_prog (prg : Ast.program) = match List.rev prg with
-  | ReturnStm {ret} :: [] -> let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
-  | ReturnStm stmt :: ls  -> let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
+  | ReturnStm _ :: _ -> let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
   | _ -> raise Unimplemented
   
 
