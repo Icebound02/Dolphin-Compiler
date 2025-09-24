@@ -100,9 +100,18 @@ and typecheck_expr (env : Env.environment) expr (tp:TAst.rettyp) : TAst.expr =
   texpr
 
 (* should check the validity of a statement and produce the corresponding typed statement. Should use typecheck_expr and/or infertype_expr as necessary. *)
-let rec typecheck_statement env stm =
+let rec typecheck_statement env stm : (Env.environment * TAst.statement)=
   match stm with
+  | Ast.VarDeclStm {name = Ident id; tp = t; body = exp} -> (match t with
+    | Some typ -> let tTyp = typecheck_typ typ in let texpr = typecheck_expr env exp (RetTyp tTyp) in Env.insert_local_decl env (Symbol.symbol id.name) tTyp, VarDeclStm {name = (Ident {sym = Symbol.symbol id.name}); tp = tTyp; body = texpr}
+    | None -> let (texpr, typ) = infertype_expr env exp in (match typ with
+      | Void -> env.errors := !(env.errors) @ [Errors.DeclCantBeVoid {name = id.name}]; env, VarDeclStm {name = (Ident {sym = Symbol.symbol id.name}); tp = ErrorType; body = texpr} (* Case where a decl is void - Not valid!*) (*Dont update the env*)
+      | RetTyp t -> Env.insert_local_decl env (Symbol.symbol id.name) t, VarDeclStm {name = (Ident {sym = Symbol.symbol id.name}); tp = t; body = texpr}  
+    )
+  )
   | _ -> raise Unimplemented
+
+
 (* should use typecheck_statement to check the block of statements. *)
 and typecheck_statement_seq env stms = raise Unimplemented
 

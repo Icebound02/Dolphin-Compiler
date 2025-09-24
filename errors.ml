@@ -9,6 +9,7 @@ type error =
 | FunParamTypeMismatch of {expected : TAst.rettyp; actual : TAst.rettyp}
 | ExpectedFunctionIdentifier of {name : string}
 | IdentifierDoesNotExist of {name : string}
+| DeclCantBeVoid of {name: string}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -28,6 +29,9 @@ let error_to_string err =
         (name)
   | IdentifierDoesNotExist {name; _} ->
     Printf.sprintf "Identifier \"%s\" is not declared" 
+        (name)
+  | DeclCantBeVoid {name; _} ->
+    Printf.sprintf "Declaration \"%s\" cannot be of type void" 
         (name)
 
     
