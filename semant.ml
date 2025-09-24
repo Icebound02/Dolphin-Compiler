@@ -118,21 +118,25 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement)=
                                                                   | Some stmt -> let _, tstmt = typecheck_statement env stmt in Some tstmt
                                                                   | None -> None 
                                                                   ) in let _, tthenstmt = typecheck_statement env thenstmt in env, TAst.IfThenElseStm {cond = tcond; thbr = tthenstmt; elbro = telstmto}
-  | CompoundStm{stms = stmtls} -> let uenv, tls = List.fold_left (fun (e, tstmtls) stmt -> let (updatedenv, tstmt) = typecheck_statement e stmt in (updatedenv, tstmtls @ [tstmt])) (env, []) stmtls in env, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
+  | CompoundStm{stms = stmtls} -> let tls = typecheck_statement_seq env stmtls in env, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
   | ReturnStm {ret = exp} -> let texp = typecheck_expr env exp (RetTyp Int) in env, ReturnStm {ret = texp}
-  | _ -> raise Unimplemented
 
 
 (* should use typecheck_statement to check the block of statements. *)
-and typecheck_statement_seq env stms = raise Unimplemented
+and typecheck_statement_seq env stms = let _, tstmtls = List.fold_left (fun (e, tstmtls) stmt -> let (updatedenv, tstmt) = typecheck_statement e stmt in (updatedenv, tstmtls @ [tstmt])) (env, []) stms in tstmtls
 
 (* the initial environment should include all the library functions, no local variables, and no errors. *)
 
 let initial_environment = Env.make_env LibraryFunctions.library_functions
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
-let typecheck_prog prg = 
-  let _ = Printf.fprintf stdout "typechecking placeholder\n" in 
-  [ TAst.ReturnStm {ret = (TAst.Integer {int = 6L}) } ]  (* observe: this is NOT semantically preserving *)
+let typecheck_prog (prg : Ast.program) = match List.rev prg with
+  | ReturnStm {ret} :: [] -> let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
+  | ReturnStm stmt :: ls  -> let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
+  | _ -> raise Unimplemented
+  
+
+  (*let _ = Printf.fprintf stdout "typechecking placeholder\n" in 
+  [ TAst.ReturnStm {ret = (TAst.Integer {int = 6L}) } ]  (* observe: this is NOT semantically preserving *)*)
 
 
