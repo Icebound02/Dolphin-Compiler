@@ -16,6 +16,24 @@ let translate_typ = function
  | Bool -> Ll.I1
  | _ -> failwith ("Wtf how?")
 
+ let translate_binop = function
+ | TAst.Plus -> Ll.Add
+ | TAst.Minus -> Ll.Sub
+ | TAst.Mul -> Ll.Mul
+ | TAst.Div -> Ll.SDiv 
+ | TAst.Rem -> Ll.SRem
+ | TAst.Lor -> Ll.Or
+ | TAst.Land -> Ll.And
+ | _ -> raise Unimplemented
+
+ let translate_cnd = function
+ | TAst.Lt -> Ll.Slt
+ | TAst.Le -> Ll.Sle
+ | TAst.Gt -> Ll.Sgt
+ | TAst.Eq -> Ll.Eq
+ | TAst.NEq -> Ll.Ne 
+ |_ -> raise Unimplemented
+
 let rec translate_expr (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
   | TAst.Boolean {bool = b} -> [], Ll.BConst b
@@ -27,19 +45,9 @@ let rec translate_expr (expr:TAst.expr) : (buildlet list * Ll.operand) = match e
     let boins = 
       (
         match binop with
-          | Plus -> add_insn (Some x, Ll.Binop (Ll.Add, ty, lop, rop))
-          | Minus -> add_insn (Some x, Ll.Binop (Ll.Sub, ty, lop, rop))
-          | Mul -> add_insn (Some x, Ll.Binop (Ll.Mul, ty, lop, rop)) 
+          | Plus | Minus | Mul | Rem | Lor | Land -> add_insn (Some x, Ll.Binop (translate_binop binop, ty, lop, rop))
           | Div -> add_insn (Some x, Ll.Binop (Ll.SDiv, ty, lop, rop)) (*Should add code that exits if the divisor is zero (rop)*)
-          | Rem -> add_insn (Some x, Ll.Binop (Ll.SRem, ty, lop, rop))
-          | Lt -> add_insn (Some x, Ll.Icmp (Ll.Slt, ty, lop, rop))
-          | Le -> add_insn (Some x, Ll.Icmp (Ll.Sle, ty, lop, rop))
-          | Gt -> add_insn (Some x, Ll.Icmp (Ll.Sgt, ty, lop, rop))
-          | Ge -> add_insn (Some x, Ll.Icmp (Ll.Sge, ty, lop, rop))
-          | Lor -> add_insn (Some x, Ll.Binop (Ll.Or, ty, lop, rop))
-          | Land -> add_insn (Some x, Ll.Binop (Ll.And, ty, lop, rop))
-          | Eq -> add_insn (Some x, Ll.Icmp (Ll.Eq, ty, lop, rop))
-          | NEq -> add_insn (Some x, Ll.Icmp (Ll.Sle, ty, lop, rop))
+          | Lt | Le | Gt | Ge | Eq | NEq -> add_insn (Some x, Ll.Icmp (translate_cnd binop, ty, lop, rop))
       ) in
     l @ r @ [boins], Ll.Id x
   | TAst.UnOp {op = unop; operand = opexpr; tp = typ} ->
