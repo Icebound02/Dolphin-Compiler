@@ -10,6 +10,7 @@ type error =
 | ExpectedFunctionIdentifier of {name : string}
 | IdentifierDoesNotExist of {name : string}
 | DeclCantBeVoid of {name: string}
+| MissingReturnStatement
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -33,5 +34,7 @@ let error_to_string err =
   | DeclCantBeVoid {name; _} ->
     Printf.sprintf "Declaration \"%s\" cannot be of type void" 
         (name)
+  | MissingReturnStatement ->
+    Printf.sprintf "Program is missing a return statement" 
 
     
