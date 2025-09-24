@@ -113,6 +113,11 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement)=
     | Some e -> let (texpr, _) = infertype_expr env e in env, TAst.ExprStm {expr = Some texpr}
     | None -> env, TAst.ExprStm {expr = None}
   )
+  | IfThenElseStm{cond = exp; thbr = thenstmt; elbro = elstmt} -> let tcond = typecheck_expr env exp (RetTyp Bool) in 
+                                                                  let telstmto = (match elstmt with
+                                                                  | Some stmt -> let _, tstmt = typecheck_statement env stmt in Some tstmt
+                                                                  | None -> None 
+                                                                  ) in let _, tthenstmt = typecheck_statement env thenstmt in env, TAst.IfThenElseStm {cond = tcond; thbr = tthenstmt; elbro = telstmto}
   | _ -> raise Unimplemented
 
 
