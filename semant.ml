@@ -109,6 +109,10 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement)=
       | RetTyp t -> Env.insert_local_decl env (Symbol.symbol id.name) t, VarDeclStm {name = (Ident {sym = Symbol.symbol id.name}); tp = t; body = texpr}  
     )
   )
+  | ExprStm {expr = exp}-> (match exp with
+    | Some e -> let (texpr, _) = infertype_expr env e in env, TAst.ExprStm {expr = Some texpr}
+    | None -> env, TAst.ExprStm {expr = None}
+  )
   | _ -> raise Unimplemented
 
 
