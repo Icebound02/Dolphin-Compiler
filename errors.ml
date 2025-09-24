@@ -11,6 +11,7 @@ type error =
 | IdentifierDoesNotExist of {name : string}
 | DeclCantBeVoid of {name: string}
 | MissingReturnStatement
+| InvalidBinOpOperation of {left: TAst.rettyp; right : TAst.rettyp}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -36,5 +37,8 @@ let error_to_string err =
         (name)
   | MissingReturnStatement ->
     Printf.sprintf "Program is missing a return statement" 
+  | InvalidBinOpOperation {left; right; _} ->
+    Printf.sprintf "Invalid left %s and right %s type for Binary Operation." 
+        (TPretty.rettyp_to_string left) (TPretty.rettyp_to_string right)
 
     
