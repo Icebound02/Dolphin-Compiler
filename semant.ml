@@ -118,7 +118,8 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement)=
                                                                   | Some stmt -> let _, tstmt = typecheck_statement env stmt in Some tstmt
                                                                   | None -> None 
                                                                   ) in let _, tthenstmt = typecheck_statement env thenstmt in env, TAst.IfThenElseStm {cond = tcond; thbr = tthenstmt; elbro = telstmto}
-  | CompoundStm{stms = stmtls} -> let uenv, tls = List.fold_left (fun (e, tstmtls) stmt -> let (updatedenv, tstmt) = typecheck_statement e stmt in (updatedenv, tstmtls @ [tstmt])) (env, []) stmtls in uenv, TAst.CompoundStm{stms = tls}
+  | CompoundStm{stms = stmtls} -> let uenv, tls = List.fold_left (fun (e, tstmtls) stmt -> let (updatedenv, tstmt) = typecheck_statement e stmt in (updatedenv, tstmtls @ [tstmt])) (env, []) stmtls in env, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
+  | ReturnStm {ret = exp} -> let texp = typecheck_expr env exp (RetTyp Int) in env, ReturnStm {ret = texp}
   | _ -> raise Unimplemented
 
 
