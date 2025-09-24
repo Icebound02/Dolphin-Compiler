@@ -201,13 +201,25 @@ and typecheck_statement_seq env stms =
 let initial_environment = Env.make_env LibraryFunctions.library_functions
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
-let typecheck_prog (prg : Ast.program) = match List.rev prg with
-  | ReturnStm _ :: _ -> 
-    let tstmtls = typecheck_statement_seq initial_environment prg in
-    tstmtls
-  | _ -> 
-    initial_environment.errors := !(initial_environment.errors) @ [Errors.MissingReturnStatement] ;
-    let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
+let typecheck_prog (prg : Ast.program) = 
+  let tprog = 
+  (
+    match List.rev prg with
+    | ReturnStm _ :: _ -> 
+      let tstmtls = typecheck_statement_seq initial_environment prg in
+      tstmtls
+    | _ -> 
+      initial_environment.errors := !(initial_environment.errors) @ [Errors.MissingReturnStatement] ;
+      let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
+  ) in
+  let errorls = !(initial_environment.errors) in
+  if List.length errorls <> 0 
+    then
+      let _ = List.map (fun err -> print_endline (Errors.error_to_string err)) errorls in
+      None
+    else
+      Some tprog 
+   
   
 
   (*let _ = Printf.fprintf stdout "typechecking placeholder\n" in 
