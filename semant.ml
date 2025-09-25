@@ -49,7 +49,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
               | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool -> 
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
               | _ -> 
-                    env.errors := !(env.errors) @ [Errors.InvalidBinOpOperation {left = ltype; right = rtype}] ;
+                    env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype}] ;
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
         | Lor | Land -> 
           let ltexpr = typecheck_expr env lexpr (RetTyp Bool) in 

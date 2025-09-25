@@ -65,7 +65,7 @@ var y = (8 * x);
 var z = (y / 2);
 *)
 
-(* --- Test 9 (InvalidBinOpOperation) ---*)
+(* --- Test 9 (TypeMismatch) ---*)
 (*
 var x = (2 + true);
 return x;
