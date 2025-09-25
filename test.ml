@@ -141,3 +141,17 @@ var h = (b != y);
 
 return a;
 *)
+
+(* --- Test 14 (TypeMismatch)--- *)
+(*
+var x = true;
+var y = false;
+var a = 1;
+var b = 2;
+var c = (x && y);
+var d = (x || y);
+var e = (a && b);
+var f = (a || b);
+
+return a;
+*)
