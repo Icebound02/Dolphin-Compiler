@@ -123,6 +123,21 @@ var f = (x >= y);
 
 if (1 < 2) {a = 1;} else {a = 2;}
 return a;
+*)
 
+(* --- Test 13 (ComparingIncompatibleTypes)--- *)
+(*
+var x = true;
+var y = false;
+var a = 1;
+var b = 2;
+var c = (a == b);
+var d = (a != b);
+var e = (x == y);
+var f = (x != y);
+//Doesnt work
+var g = (a == x);
+var h = (b != y);
 
+return a;
 *)
