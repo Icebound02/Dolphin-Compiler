@@ -109,3 +109,20 @@ var y = true;
 var z = (x == y);
 return 1;
 *)
+
+(* --- Test 12 (TypeMismatch) --- *)
+(*
+var x = true;
+var y = false;
+var a = 1;
+var b = 2;
+var c = (x < y);
+var d = (x <= y);
+var e = (x > y);
+var f = (x >= y);
+
+if (1 < 2) {a = 1;} else {a = 2;}
+return a;
+
+
+*)
