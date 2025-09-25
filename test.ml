@@ -163,3 +163,15 @@ print_integer(12);
 
 return 1;
 *)
+
+(* --- Test 16 (InvalidExpressionStmt) --- *)
+(*
+(5+5);
+5;
+true;
+-5;
+var x = -5;
+x;
+
+return 5;
+*)

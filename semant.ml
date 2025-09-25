@@ -162,9 +162,9 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   | ExprStm {expr = exp} -> 
     (
       match exp with
-        | Some e -> 
-          let (texpr, _) = infertype_expr env e in 
-          env, TAst.ExprStm {expr = Some texpr}
+        | Some e -> let (texpr, _) = infertype_expr env e in (match e with
+          | Ast.Assignment _ | Call _ ->  env, TAst.ExprStm {expr = Some texpr} (* Only accept assignemts and function calls as ExprStm*)
+          | _ -> env.errors := !(env.errors) @ [Errors.InvalidExpressionStmt ] ; env, TAst.ExprStm {expr = Some texpr} ) 
         | None -> 
           env, TAst.ExprStm {expr = None}
     )
