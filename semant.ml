@@ -102,8 +102,8 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                                 else 
                                     false
                                 ) prmls exprls in
-                          if is_param_types_correct 
-                            then TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
+                          if not is_param_types_correct 
+                            then  TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                             else TAst.Call {fname = tident; args = targs; tp = rtp}, rtp    
                   | Some (Var _) -> (* This is the case where a variable identifier is used as a function call - not allowed*)
                         env.errors := !(env.errors) @ [Errors.ExpectedFunctionIdentifier {name = i.name}] ;
