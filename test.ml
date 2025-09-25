@@ -68,6 +68,10 @@ var z = (y / 2);
 (* --- Test 9 (TypeMismatch) ---*)
 (*
 var x = (2 + true);
+var y = (2 - false);
+var z = (2 * true);
+var a = (2 / false);
+var b = (2 % true);
 return x;
 *)
 
