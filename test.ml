@@ -97,3 +97,11 @@ print_integer(x);
 
 return negx;
 *)
+
+(* --- Test 11 (ComparingIncompatibleTypes) --- *)
+(*
+var x = 2;
+var y = true;
+var z = (x == y);
+return 1;
+*)
