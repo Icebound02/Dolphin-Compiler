@@ -9,7 +9,7 @@ let ctr = ref 0
 let rst = fun ctr -> ctr := 0
 let inc = fun ctr -> ctr := !ctr + 1 ; !ctr - 1
 
-let fresh_variable_gen : Symbol.symbol = Symbol.symbol (string_of_int (inc ctr))
+let fresh_variable_gen () : Symbol.symbol = Symbol.symbol ("x" ^ string_of_int (inc ctr))
 
 type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t }
 
@@ -37,12 +37,13 @@ let translate_rettyp = function
  | TAst.Rem -> Ll.SRem
  | TAst.Lor -> Ll.Or
  | TAst.Land -> Ll.And
- | _ -> failwith ("Should never happen")
+ | _ -> failwith ("Should never happenbinop")
 
  let translate_cnd = function
  | TAst.Lt -> Ll.Slt
  | TAst.Le -> Ll.Sle
  | TAst.Gt -> Ll.Sgt
+ | TAst.Ge -> Ll.Sge
  | TAst.Eq -> Ll.Eq
  | TAst.NEq -> Ll.Ne 
  |_ -> failwith ("Should never happen")
@@ -65,18 +66,82 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let l, lop = translate_expr env lexp in
     let r, rop = translate_expr env rexp in
     let ty = translate_typ typ in
-    let x = fresh_variable_gen in
-    let boins = 
+    let x = fresh_variable_gen () in
       (
         match binop with
-          | Plus | Minus | Mul | Rem | Lor | Land -> add_insn (Some x, Ll.Binop (translate_binop binop, ty, lop, rop))
-          | Div -> add_insn (Some x, Ll.Binop (Ll.SDiv, ty, lop, rop)) (*Should add code that exits if the divisor is zero (rop)*)
-          | Lt | Le | Gt | Ge | Eq | NEq -> add_insn (Some x, Ll.Icmp (translate_cnd binop, ty, lop, rop))
-      ) in
-    l @ r @ [boins], Ll.Id x
+          | Plus | Minus | Mul | Rem  -> 
+             let boins = add_insn (Some x, Ll.Binop (translate_binop binop, ty, lop, rop)) in
+              l @ r @ [boins], Ll.Id x
+          | Lor ->
+            let res = x in
+            let trueb = fresh_variable_gen () in
+            let checkr = fresh_variable_gen () in
+            let endb = fresh_variable_gen () in
+            let xop = fresh_variable_gen () in
+            let boins =
+              [
+                add_alloca (res, Ll.I1);
+                term_block (Ll.Cbr (lop, trueb, checkr));
+                start_block (trueb);
+                add_insn (None, Ll.Store (ty, Ll.BConst true, Ll.Id res));
+                term_block (Ll.Br (endb));
+                start_block (checkr);
+              ] in
+            let endins = 
+              [
+                add_insn (None, Ll.Store (ty, rop, Ll.Id res));
+                term_block (Ll.Br (endb));
+                start_block (endb);
+                add_insn (Some xop, Ll.Load (ty, Ll.Id res))
+              ] in
+            l @ boins @ r @ endins, Ll.Id xop
+          | Land ->
+            let res = x in
+            let falseb = fresh_variable_gen () in
+            let checkr = fresh_variable_gen () in
+            let endb = fresh_variable_gen () in
+            let xop = fresh_variable_gen () in
+            let boins =
+              [
+                add_alloca (res, Ll.I1);
+                term_block (Ll.Cbr (lop, checkr, falseb));
+                start_block (falseb);
+                add_insn (None, Ll.Store (ty, Ll.BConst false, Ll.Id res));
+                term_block (Ll.Br (endb));
+                start_block (checkr);
+              ] in
+            let endins = 
+              [
+                add_insn (None, Ll.Store (ty, rop, Ll.Id res));
+                term_block (Ll.Br (endb));
+                start_block (endb);
+                add_insn (Some xop, Ll.Load (ty, Ll.Id res))
+              ] in
+            l @ boins @ r @ endins, Ll.Id xop
+          | Div ->
+            let res = fresh_variable_gen () in
+            let is_zero = fresh_variable_gen () in
+            let contb = fresh_variable_gen () in
+            let divzerob = fresh_variable_gen () in
+            let boins = 
+              [
+                add_alloca (res, Ll.I1);
+                add_insn (Some is_zero, Ll.Icmp (Ll.Eq, ty, rop, Ll.IConst64 0L));
+                term_block (Ll.Cbr (Ll.Id is_zero, divzerob, contb));
+                start_block (divzerob);
+                term_block (Ll.Unreachable);
+                start_block (contb);
+                add_insn (Some x, Ll.Binop (translate_binop binop, ty, lop, rop))
+              ] in
+            l @ r @ boins, Ll.Id x
+          | Lt | Le | Gt | Ge | Eq | NEq -> 
+            let exprtp = type_of_expr rexp in
+            let boins = add_insn (Some x, Ll.Icmp (translate_cnd binop, translate_rettyp exprtp, lop, rop)) in
+              l @ r @ [boins], Ll.Id x
+      )
   | TAst.UnOp {op = unop; operand = opexpr; tp = typ} ->
     let opins, op = translate_expr env opexpr in
-    let x = fresh_variable_gen in
+    let x = fresh_variable_gen ()in
     let ins = 
     (
       match unop with
@@ -92,21 +157,24 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     opins @ ins, Ll.Id x
   | TAst.Lval (Var {ident = Ident {sym}; tp = _}) -> 
     (* Return the operand location of the lval *)
-    let x = fresh_variable_gen in
+    let x = fresh_variable_gen ()in
     let op, ty = lookup_operand env sym in
     let loadins = add_insn (Some x, Ll.Load (ty, op)) in
     [loadins], Ll.Id x
   | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; tp = tp} -> 
     let op, ty = lookup_operand env sym in
     let rexpins, rexpop = translate_expr env rexp in
-    let ins = add_insn (None, Ll.Store (ty, rexpop, op)) in
-    rexpins @ [ins], op (*Returns the lval operand*)
+    let ins = 
+      [
+        add_insn (None, Ll.Store (ty, rexpop, op))
+      ] in
+    rexpins @ ins, op (*Returns the lval operand*)
   | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let var = 
     (
       match typ with
       | Void -> None
-      | RetTyp _ -> Some fresh_variable_gen
+      | RetTyp _ -> Some (fresh_variable_gen ())
     ) in
     let (insls, paramls) = List.fold_left (
       fun (paramins, acc) arg -> 
@@ -119,7 +187,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
 let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
   | TAst.VarDeclStm {name = Ident {sym}; tp = typ; body = exp} -> 
     (* Should allocate memory for the variable and store it in the env *)
-    let x = fresh_variable_gen in
+    let x = fresh_variable_gen () in
     let xtp = translate_typ typ in
     let ins = add_alloca (x, xtp) in
     let upenv = insert_decl env sym (x, xtp) in
@@ -135,9 +203,9 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
         | None -> env, []
     )
   | TAst.IfThenElseStm {cond = cexp; thbr = thstmt; elbro = elstmto} ->
-    let tx = fresh_variable_gen in (* Label for then branch*)
-    let nextx = fresh_variable_gen in (* Label for return branch from ifel*)
     let _, thstmtins = translate_statement env thstmt in
+    let tx = fresh_variable_gen () in (* Label for then branch*)
+    let nextx = fresh_variable_gen () in (* Label for return branch from ifel*)
     let tblock = start_block tx in
     let cins, cop = translate_expr env cexp in
     let nextblock = start_block nextx in
@@ -145,7 +213,7 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     (
       match elstmto with
         | Some (elstmt) ->
-          let ex = fresh_variable_gen in (* Label for else branch*)
+          let ex = fresh_variable_gen ()in (* Label for else branch*)
           let bins = term_block (Ll.Cbr (cop, tx, ex)) in
           let _, elstmtins = translate_statement env elstmt in
           let eblock = start_block ex in
@@ -167,7 +235,38 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
      env, rins @ [tbins]
 
-let translate_prog (prog : TAst.program) : Ll.prog = raise Unimplemented
+    
+let create_initial_environment : environment =
+  let pi = Symbol.symbol "print_integer" in
+  let ri = Symbol.symbol "read_integer" in
+  let e1 = Symbol.Table.empty in
+  let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
+  let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
+  {id = e3}
+let translate_prog (prog : TAst.program) : Ll.prog = 
+  let initial_environment = create_initial_environment in
+  let _, all_insn = List.fold_left (
+    fun (env, insls) stmt -> 
+      let upenv, ins = translate_statement env stmt in
+      (upenv, insls @ ins)
+  ) (initial_environment, []) prog in
+  let composed_block = seq_buildlets all_insn in
+  let cfg = get_cfg (composed_block empty_cfg_builder) in
+  {
+    tdecls = [] ;
+    extgdecls = [] ;
+    gdecls = [] ;
+    extfuns = [
+      (Symbol.symbol "print_integer", ([I64], Void));
+      (Symbol.symbol "read_integer", ([], I64))
+    ] ;
+    fdecls = [
+      (Symbol.symbol "dolphin_main", {
+        fty = ([], I64); param = []; cfg
+      })
+    ]
+  }
+
   
 
 

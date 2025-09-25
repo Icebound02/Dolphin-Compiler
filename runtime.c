@@ -18,5 +18,6 @@ void print_integer (int64_t value) {
 }
 
 int main(){
-    return dolphin_main();
+    print_integer(dolphin_main());
+    return 1;
 }
