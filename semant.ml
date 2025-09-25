@@ -96,11 +96,11 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                           let is_param_types_correct = List.for_all2 
                           (fun (TAst.Param {typ = tp; _}) y ->
                             let _, typ = infertype_expr env y in 
-                              if typ = RetTyp tp
+                              if typ <> RetTyp tp
                                 then let _ = env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = RetTyp tp; actual = typ}] in
-                                  true
+                                  false
                                 else 
-                                    false
+                                    true
                                 ) prmls exprls in
                           if not is_param_types_correct 
                             then  TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
