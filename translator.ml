@@ -13,6 +13,9 @@ let fresh_variable_gen : Symbol.symbol = Symbol.symbol (string_of_int (inc ctr))
 
 type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t }
 
+let insert_decl env sym (x, ty) =
+  {id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
+
 let lookup_operand env sym = 
   Symbol.Table.find sym env.id
 
@@ -113,10 +116,58 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let cins = add_insn (var, Ll.Call (translate_rettyp typ, Ll.Gid sym, paramls)) in
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
 
-let rec translate_statement (stmt: TAst.statement) = match stmt with
-  | VarDeclStm _ -> raise Unimplemented
-  | _ -> raise Unimplemented
+let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
+  | TAst.VarDeclStm {name = Ident {sym}; tp = typ; body = exp} -> 
+    (* Should allocate memory for the variable and store it in the env *)
+    let x = fresh_variable_gen in
+    let xtp = translate_typ typ in
+    let ins = add_alloca (x, xtp) in
+    let upenv = insert_decl env sym (x, xtp) in
+    let bins, bop = translate_expr env exp in
+    let mins = add_insn (None, Ll.Store (xtp, bop, Ll.Id x)) in
+    upenv, [ins] @ bins @ [mins]
+  | TAst.ExprStm {expr = expo} ->
+    (
+      match expo with
+        | Some (exp) ->
+          let expins, _ = translate_expr env exp in
+          env, expins
+        | None -> env, []
+    )
+  | TAst.IfThenElseStm {cond = cexp; thbr = thstmt; elbro = elstmto} ->
+    let tx = fresh_variable_gen in (* Label for then branch*)
+    let nextx = fresh_variable_gen in (* Label for return branch from ifel*)
+    let _, thstmtins = translate_statement env thstmt in
+    let tblock = start_block tx in
+    let cins, cop = translate_expr env cexp in
+    let nextblock = start_block nextx in
+    let endins = term_block (Ll.Br (nextx)) in
+    (
+      match elstmto with
+        | Some (elstmt) ->
+          let ex = fresh_variable_gen in (* Label for else branch*)
+          let bins = term_block (Ll.Cbr (cop, tx, ex)) in
+          let _, elstmtins = translate_statement env elstmt in
+          let eblock = start_block ex in
+          env, cins @ [bins] @ [tblock] @ thstmtins @ [endins] @ [eblock] @ elstmtins @ [endins] @ [nextblock]
+        | None -> 
+          let bins = term_block (Ll.Cbr (cop, tx, nextx)) in
+          env, cins @ [bins] @ [tblock] @ thstmtins @ [endins] @ [nextblock]
+    )
+  | CompoundStm {stms = stmtls} -> 
+    let _, insls = List.fold_left 
+    (
+      fun (env, ls) stmt ->
+        let upenv, ins = translate_statement env stmt in
+        (upenv, ls @ ins)
+    ) (env, []) stmtls in
+    env, insls
+  | ReturnStm {ret = retexp} ->
+    let rins, rop = translate_expr env retexp in
+    let tbins = term_block (Ll.Ret (I64, Some rop)) in
+     env, rins @ [tbins]
 
-let translate_prog prog = raise Unimplemented
+let translate_prog (prog : TAst.program) : Ll.prog = raise Unimplemented
+  
 
 
