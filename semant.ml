@@ -90,7 +90,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                       let l2_length = List.length prmls in (*Expected Length of the parameters*)
                       if l1_length <> l2_length (*Check if the actual params length matches the expected*)
                         then 
-                          let _ = env.errors := !(env.errors) @ [Errors.IncorrectParamLength {expected = l1_length; actual = l2_length}] in (* Update the environment with the errors*)
+                          let _ = env.errors := !(env.errors) @ [Errors.IncorrectParamLength {expected = l2_length; actual = l1_length}] in (* Update the environment with the errors*)
                           TAst.Call {fname = tident; args = targs; tp = rtp}, rtp 
                         else                     
                           let is_param_types_correct = List.for_all2 
