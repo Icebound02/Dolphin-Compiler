@@ -155,3 +155,11 @@ var f = (a || b);
 
 return a;
 *)
+
+(* --- Test 15 (IDK) --- *)
+(*
+var print_integer = 10;
+print_integer(12);
+
+return 1;
+*)
