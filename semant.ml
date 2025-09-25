@@ -97,7 +97,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                           (fun (TAst.Param {typ = tp; _}) y ->
                             let _, typ = infertype_expr env y in 
                               if typ = RetTyp tp
-                                then let _ = env.errors := !(env.errors) @ [Errors.FunParamTypeMismatch {expected = RetTyp tp; actual = typ}] in
+                                then let _ = env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = RetTyp tp; actual = typ}] in
                                   true
                                 else 
                                     false

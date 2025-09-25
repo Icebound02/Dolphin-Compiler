@@ -7,3 +7,93 @@ let tests = "test suite for sum" >::: [
 
 
 let _ = run_test_tt_main tests
+
+(* --- Test 1 (Works) ---*)
+(*
+var x = 5;
+var y = x + 15;
+var z = 20;
+if (y < z) then {x = 1;} else {x = 0}
+return x;
+*)
+
+(* --- Test 2 (TypeMismatch) --- *)
+(* 
+var x = true;
+x = 5;
+return 1;
+*) 
+
+(* --- Test 3 (IncorrectParamLength) --- *)
+(*
+read_integer(5);
+return 5;
+*)
+
+(* --- Test 4 (FunParamTypeMismatch) --- *)
+(*
+var x = false;
+print_integer(x);
+return 8;
+*)
+
+(* --- Test 5 (ExpectedFunctionIdentifier)*)
+(*
+var x = false;
+x();
+return 1;
+*)
+
+(* --- Test 6 (IdentifierDoesNotExist) ---*)
+(*
+var x = 23;
+y();
+return x;
+*)
+
+(* --- Test 7 (DeclCantBeVoid) ---*)
+(*
+var x = print_integer(2);
+var y = x + 2;
+return y;
+*)
+
+(* --- Test 8 (MissingReturnStatement) ---*)
+(*
+var x = 2;
+var y = (8 * x);
+var z = (y / 2);
+*)
+
+(* --- Test 9 (InvalidBinOpOperation) ---*)
+(*
+var x = (2 + true);
+return x;
+*)
+
+(* --- Test 10 (Works) --- *)
+(*
+var x = 1;
+var y = true;
+x = x + 1;
+var z = x * (10 / 5);
+z = z % x;
+//x = 2, y = true, z = 0
+y = z < x;
+if (x <= z) {y = (x > z);} else {y = (x == z);}
+var a = x >= z;
+var b = x != z;
+// y = false, a = true, b = false
+if (a && b) {x = (x + z);}
+if (a || b) {x = (x + (x * (z + 4)));}
+var negx = -x;
+var noty = !y;
+// x = 10, negx = -10, y = false, noty = true
+{
+var x = 2;    
+print_integer(x);
+}
+print_integer(x);
+
+return negx;
+*)
