@@ -123,12 +123,14 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
             let is_zero = fresh_variable_gen () in
             let contb = fresh_variable_gen () in
             let divzerob = fresh_variable_gen () in
+            let divzerof = Symbol.symbol "error_div_by_zero" in
             let boins = 
               [
                 add_alloca (res, Ll.I1);
                 add_insn (Some is_zero, Ll.Icmp (Ll.Eq, ty, rop, Ll.IConst64 0L));
                 term_block (Ll.Cbr (Ll.Id is_zero, divzerob, contb));
                 start_block (divzerob);
+                add_insn(None, Ll.Call (Ll.Void, Ll.Gid divzerof, []));
                 term_block (Ll.Unreachable);
                 start_block (contb);
                 add_insn (Some x, Ll.Binop (translate_binop binop, ty, lop, rop))
@@ -258,7 +260,8 @@ let translate_prog (prog : TAst.program) : Ll.prog =
     gdecls = [] ;
     extfuns = [
       (Symbol.symbol "print_integer", ([I64], Void));
-      (Symbol.symbol "read_integer", ([], I64))
+      (Symbol.symbol "read_integer", ([], I64));
+      (Symbol.symbol "error_div_by_zero", ([], Void));
     ] ;
     fdecls = [
       (Symbol.symbol "dolphin_main", {

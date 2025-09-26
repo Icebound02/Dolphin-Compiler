@@ -165,3 +165,36 @@ x;
 
 return 5;
 *)
+
+(* --- Test 17 (div by zero)---*)
+(*
+var x = 12;
+var y = x / 0;
+return y;
+*)
+
+(* --- Test 18 (read_integer) (works) ---*)
+(*
+var x = read_integer();
+return x;
+*)
+
+(* --- Test 19 (Short curciting)--- *)
+(*
+var x = 0;
+if (true || 1 == read_integer()) {
+    x = 1;
+} else {x = 2;}
+
+return x;
+*)
+
+(* --- Test 20 (Short circuting)--- *)
+(*
+var x = 0;
+if (false && 1 == read_integer()) {
+    x = 1;
+} else {x = 2;}
+
+return x;
+*)
