@@ -141,7 +141,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
             let boins = add_insn (Some x, Ll.Icmp (translate_cnd binop, translate_rettyp exprtp, lop, rop)) in
               l @ r @ [boins], Ll.Id x
       )
-  | TAst.UnOp {op = unop; operand = opexpr; tp = typ} ->
+  | TAst.UnOp {op = unop; operand = opexpr; _} ->
     let opins, op = translate_expr env opexpr in
     let x = fresh_variable_gen ()in
     let ins = 
@@ -163,7 +163,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let op, ty = lookup_operand env sym in
     let loadins = add_insn (Some x, Ll.Load (ty, op)) in
     [loadins], Ll.Id x
-  | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; tp = tp} -> 
+  | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; _} -> 
     let op, ty = lookup_operand env sym in
     let rexpins, rexpop = translate_expr env rexp in
     let ins = 
