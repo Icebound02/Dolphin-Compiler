@@ -24,6 +24,5 @@ void error_div_by_zero() {
 }
 
 int main(){
-    print_integer(dolphin_main());
-    return 1;
+    return dolphin_main();
 }
