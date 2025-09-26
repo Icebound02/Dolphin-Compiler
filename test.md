@@ -201,4 +201,11 @@ if (false && 1 == read_integer()) {
 
 return x;
 *)
+
+(* --- Test 21 (TypeMismatch) ---*)
+(*
+var x : int = 3;
+var y : int = false;
+return x; 
+*)
 ````
