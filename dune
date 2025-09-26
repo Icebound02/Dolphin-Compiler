@@ -1,6 +1,6 @@
 (executable
  (name main)
- (public_name dolphin-demo)
+ (public_name dolphin)
  (preprocess (pps ppx_yojson_conv))
  (libraries yojson printbox printbox-text cmdliner))
 
