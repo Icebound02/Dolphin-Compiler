@@ -2,11 +2,7 @@
  (name main)
  (public_name dolphin-demo)
  (preprocess (pps ppx_yojson_conv))
- (libraries yojson printbox printbox-text cmdliner ounit2))
-
-(executable
-(name test)
-(libraries ounit2))
+ (libraries yojson printbox printbox-text cmdliner))
 
 (env
  (dev

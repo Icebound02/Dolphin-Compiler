@@ -2,8 +2,6 @@ module TAst = TypedAst
 open CfgBuilder
 
 
-exception Unimplemented (* your code should eventually compile without this exception *)
-
 let ctr = ref 0
 
 let rst = fun ctr -> ctr := 0
@@ -23,7 +21,7 @@ let lookup_operand env sym =
 let translate_typ = function
  | TAst.Int -> Ll.I64
  | TAst.Bool -> Ll.I1
- | _ -> failwith ("Error type - something went wrong")
+ | _ -> failwith ("AST type should never be ErrorType")
 
 let translate_rettyp = function
   | TAst.Void -> Ll.Void
@@ -37,7 +35,7 @@ let translate_rettyp = function
  | TAst.Rem -> Ll.SRem
  | TAst.Lor -> Ll.Or
  | TAst.Land -> Ll.And
- | _ -> failwith ("Should never happenbinop")
+ | _ -> failwith ("TAST binop is not correct")
 
  let translate_cnd = function
  | TAst.Lt -> Ll.Slt
@@ -46,7 +44,7 @@ let translate_rettyp = function
  | TAst.Ge -> Ll.Sge
  | TAst.Eq -> Ll.Eq
  | TAst.NEq -> Ll.Ne 
- |_ -> failwith ("Should never happen")
+ |_ -> failwith ("TAST binop is not correct for condition statement")
 
 let rec type_of_expr = function
   | TAst.Integer _ -> TAst.RetTyp TAst.Int
