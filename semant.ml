@@ -166,6 +166,17 @@ match decl_block with
   in (updated_env, typed_sd @ [tsd])) (env, []) ls 
   in let tdecl_block = TAst.DeclBlock typed_sd_ls in (up_env, tdecl_block)
 
+let typecheck_for_init (env : Env.environment) (fi : Ast.for_init) : (Env.environment * TAst.for_init) =
+  match fi with
+  | FIDecl db -> 
+    let upenv, tdeclb = typecheck_declaration_block db env in
+    upenv, TAst.FIDecl tdeclb
+  | FIExpr exp -> 
+    let texp, _ =  infertype_expr env exp in 
+    env, TAst.FIExpr texp
+
+
+
 (* should check the validity of a statement and produce the corresponding typed statement. Should use typecheck_expr and/or infertype_expr as necessary. *)
 let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   match stm with
@@ -209,6 +220,34 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
     if not env.is_inside_fororwhile then 
       env.errors := !(env.errors) @ [Errors.ContinueOutsideLoop] ; 
     env, TAst.ContinueStm
+  | ForStm {init = fio; cond = cexpo; update = upexpo; body = bstmt;} -> 
+    let fioenv, tfio = 
+    (
+      match fio with
+        | Some fi -> 
+          let upenv, tio = typecheck_for_init env fi in
+          upenv, Some tio
+        | None -> env, None
+    ) in
+    let tcexpo = 
+    (
+        match cexpo with
+          | Some exp -> (*Ensure that the condition type is a boolean*)
+            Some (typecheck_expr fioenv exp (TAst.RetTyp Bool))
+          | None -> None
+    ) in
+    let tupexpo =
+    (
+      match upexpo with
+       | Some upexp -> 
+        let tupexp, _ = infertype_expr fioenv upexp in
+        Some tupexp (*No requirements about the update expr type*)
+       | None -> None
+    ) in
+    let extfioenv = {fioenv with is_inside_fororwhile = true} in
+    let _, tbstmt = typecheck_statement extfioenv bstmt in
+    env, TAst.ForStm {init = tfio; cond = tcexpo; update = tupexpo; body = tbstmt}
+
   | _ -> raise Unimplemented 
 
 (* should use typecheck_statement to check the block of statements. *)

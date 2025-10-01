@@ -208,4 +208,86 @@ var x : int = 3;
 var y : int = false;
 return x; 
 *)
+
+(* --- Test 22 (BreakOutsideLoop) ---
+break;
+
+return 1;
+*)
+
+(* --- Test 23 (ContinueOutsideLoop) ---
+continue;
+
+return 1;
+*)
+
+(* --- Test 24 (Works) ---
+var loop = 10;
+var x = 0;
+for (var i = 1; i <= loop; i = i + 1){
+    x = x + i;
+}
+
+for (;;x = x - 1){
+    if (x == 10) {
+        break;
+    }
+    else {
+        continue;
+    }
+}
+var y = 0;
+for (;;) {
+    x = x + 1;
+    if (x > 20) {
+        break;
+    }
+    else {
+        y = y + 1;
+        print_integer(y);
+        continue;
+    }
+}
+for (var z = 20;;) {
+    print_integer(z);
+    break;
+}
+for (;y < 30;){
+    y = y + 1;
+}
+for (var f = true; f == true;) {
+    for (var j = 0, k = 10; j < k; j = j + 1){
+        if (j == 5) {
+            print_integer(j);
+            f = false;
+            continue;
+        }
+    }
+}
+print_integer(y);
+
+var k : int = 69, z = 420, h = k + z;
+return x + h;
+*)
+
+(* --- Test 25 (Works) ---
+
+var x = 0, y = 10, z = 420;
+while (true) {
+    x = x + 2;
+    if (y - x == 0) {
+        break;
+    }
+    else {
+        y = y + 1;
+    }
+    continue;
+}
+
+while (z != 69) {
+    z = z - 1;
+}
+
+return 0;
+*)
 ````

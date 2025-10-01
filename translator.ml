@@ -1,7 +1,7 @@
 module TAst = TypedAst
 open CfgBuilder
 
-
+exception Unimplemented
 let ctr = ref 0
 
 let rst = fun ctr -> ctr := 0
@@ -185,7 +185,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
 
 let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
-  | TAst.VarDeclStm {name = Ident {sym}; tp = typ; body = exp} -> 
+  (**| TAst.VarDeclStm {name = Ident {sym}; tp = typ; body = exp} -> 
     (* Should allocate memory for the variable and store it in the env *)
     let x = fresh_variable_gen () in
     let xtp = translate_typ typ in
@@ -193,7 +193,7 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let upenv = insert_decl env sym (x, xtp) in
     let bins, bop = translate_expr env exp in
     let mins = add_insn (None, Ll.Store (xtp, bop, Ll.Id x)) in
-    upenv, [ins] @ bins @ [mins]
+    upenv, [ins] @ bins @ [mins]*)
   | TAst.ExprStm {expr = expo} ->
     (
       match expo with
@@ -234,7 +234,7 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let rins, rop = translate_expr env retexp in
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
      env, rins @ [tbins]
-
+  | _ -> raise Unimplemented
     
 let create_initial_environment : environment =
   let pi = Symbol.symbol "print_integer" in
