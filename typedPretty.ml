@@ -95,7 +95,7 @@ let rec statement_to_tree c =
         PBox.hlist ~bars:false [Pretty.make_info_node_line "Update: "; Option.fold ~none:PBox.empty ~some:expr_to_tree update];
         PBox.hlist ~bars:false [Pretty.make_info_node_line "Body: "; statement_to_tree body]]
   | BreakStm -> Pretty.make_keyword_line "BreakStm"
-  | ContinueStm -> Pretty.make_keyword_line "ContinueStm"
+  | ContinueStm -> Pretty.make_keyword_line "ContinueStm" 
   | CompoundStm {stms; _} -> PBox.tree (Pretty.make_info_node_line "CompoundStm") (statement_seq_to_forest stms)
   | ReturnStm {ret; _} -> PBox.hlist ~bars:false [Pretty.make_keyword_line "ReturnValStm: "; expr_to_tree ret]
 and statement_seq_to_forest stms = List.map statement_to_tree stms

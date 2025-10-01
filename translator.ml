@@ -59,7 +59,7 @@ and type_of_lval = function
 
 let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
-  | TAst.Boolean {bool = b} -> [], Ll.BConst b
+  | TAst.Boolean {bool = b} -> [], Ll.IConst1 b
   | TAst.BinOp {left = lexp ; op = binop; right = rexp; tp = typ} -> 
     let l, lop = translate_expr env lexp in
     let r, rop = translate_expr env rexp in
@@ -81,7 +81,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
                 add_alloca (res, Ll.I1);
                 term_block (Ll.Cbr (lop, trueb, checkr));
                 start_block (trueb);
-                add_insn (None, Ll.Store (ty, Ll.BConst true, Ll.Id res));
+                add_insn (None, Ll.Store (ty, Ll.IConst1 true, Ll.Id res));
                 term_block (Ll.Br (endb));
                 start_block (checkr);
               ] in
@@ -104,7 +104,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
                 add_alloca (res, Ll.I1);
                 term_block (Ll.Cbr (lop, checkr, falseb));
                 start_block (falseb);
-                add_insn (None, Ll.Store (ty, Ll.BConst false, Ll.Id res));
+                add_insn (None, Ll.Store (ty, Ll.IConst1 false, Ll.Id res));
                 term_block (Ll.Br (endb));
                 start_block (checkr);
               ] in
@@ -151,7 +151,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
           ]
         | Lnot -> 
           [
-            add_insn (Some x, Ll.Binop (Ll.Xor, I1, (Ll.BConst true), op))
+            add_insn (Some x, Ll.Binop (Ll.Xor, I1, (Ll.IConst1 true), op))
           ]
     ) in
     opins @ ins, Ll.Id x

@@ -4,6 +4,7 @@
 
 module TAst = TypedAst
 
+exception Unimplemented
 
 let typecheck_typ = function
 | Ast.Int -> TAst.Int
@@ -183,7 +184,7 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   | ReturnStm {ret = exp} -> 
     let texp = typecheck_expr env exp (RetTyp Int) in 
     env, ReturnStm {ret = texp}
-
+  | _ -> raise Unimplemented 
 
 (* should use typecheck_statement to check the block of statements. *)
 and typecheck_statement_seq env stms = 
