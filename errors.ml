@@ -13,6 +13,7 @@ type error =
 | ComparingIncompatibleTypes of {left: TAst.rettyp; right : TAst.rettyp}
 | InvalidExpressionStmt
 | BreakOutsideLoop
+| ContinueOutsideLoop
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -40,6 +41,7 @@ let error_to_string err =
         (TPretty.rettyp_to_string left) (TPretty.rettyp_to_string right)
   | InvalidExpressionStmt -> Printf.sprintf "Invalid Expression statement. Only assignments and function calls are accepted "
   | BreakOutsideLoop -> Printf.sprintf "Break encountered outside any loop." 
+  | ContinueOutsideLoop -> Printf.sprintf "Continue encountered outside any loop." 
     
 
     

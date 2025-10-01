@@ -169,7 +169,8 @@ match decl_block with
 (* should check the validity of a statement and produce the corresponding typed statement. Should use typecheck_expr and/or infertype_expr as necessary. *)
 let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   match stm with
-  | Ast.VarDeclStm decl_block -> let (updated_env, td_block) = typecheck_declaration_block decl_block env in updated_env, VarDeclStm td_block
+  | Ast.VarDeclStm decl_block -> 
+    let (updated_env, td_block) = typecheck_declaration_block decl_block env in updated_env, VarDeclStm td_block
   | ExprStm {expr = exp} -> 
     (
       match exp with
@@ -200,7 +201,14 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
     let while_env = {env with is_inside_fororwhile = true} in
     let (_, tstm) = typecheck_statement while_env stm in
     env, TAst.WhileStm{cond = texp; body = tstm}
-  | BreakStm -> if not env.is_inside_fororwhile then env.errors := !(env.errors) @ [Errors.BreakOutsideLoop] ; env, TAst.BreakStm
+  | BreakStm -> 
+    if not env.is_inside_fororwhile then 
+      env.errors := !(env.errors) @ [Errors.BreakOutsideLoop] ; 
+    env, TAst.BreakStm
+  | ContinueStm -> 
+    if not env.is_inside_fororwhile then 
+      env.errors := !(env.errors) @ [Errors.ContinueOutsideLoop] ; 
+    env, TAst.ContinueStm
   | _ -> raise Unimplemented 
 
 (* should use typecheck_statement to check the block of statements. *)
