@@ -257,25 +257,24 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let (cond_ins_list, c_op) = translate_expr env exp in
     let is_cond_true = fresh_variable_gen () in
     let tbx = fresh_variable_gen () in
-    let (_, body_ins_list) = translate_statement env stm in
     let bbx = fresh_variable_gen () in
+    let up_env = {env with loop_labels = Some (condbx, bbx)} in
+    let (_, body_ins_list) = translate_statement up_env stm in
     let ins = 
       [
         term_block (Ll.Br (condbx));
-        start_block (condbx);
-        
+        start_block (condbx)
       ] @ cond_ins_list @ 
       [
         add_insn (Some is_cond_true, Ll.Icmp (Ll.Eq, I1, c_op, Ll.IConst1 true));
         term_block (Ll.Cbr (Ll.Id is_cond_true, tbx, bbx));
-        start_block (tbx);
+        start_block (tbx)
       ] @ body_ins_list @ 
       [
         term_block (Ll.Br (condbx));
-        start_block (bbx);
+        start_block (bbx)
       ] in
-      let up_env = {env with loop_labels = Some (condbx, bbx)} in
-    (up_env, ins)
+    (env, ins)
   | BreakStm -> 
     let _, bbx = 
     (
@@ -286,6 +285,7 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let ins = 
     [
       term_block (Ll.Br (bbx));
+      start_block (fresh_variable_gen ()) (*Hack to make sure we avoid terminating a block twice*)
     ] in
     (env, ins)
   | ContinueStm -> 
@@ -297,7 +297,8 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     ) in
     let ins = 
       [
-        term_block (Ll.Br (cbx))
+        term_block (Ll.Br (cbx));
+        start_block (fresh_variable_gen ()) (*Hack to make sure we avoid terminating a block twice*)
       ] in
       (env, ins)
   | _ -> raise Unimplemented
