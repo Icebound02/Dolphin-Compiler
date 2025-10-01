@@ -250,6 +250,30 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let rins, rop = translate_expr env retexp in
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
      env, rins @ [tbins]
+  | WhileStm {cond = exp; body = stm} -> 
+    let condbx = fresh_variable_gen () in
+    let (cond_ins_list, c_op) = translate_expr env exp in
+    let is_cond_true = fresh_variable_gen () in
+    let tbx = fresh_variable_gen () in
+    let (_, body_ins_list) = translate_statement env stm in
+    let bbx = fresh_variable_gen () in
+    let ins = 
+      [
+        term_block (Ll.Br (condbx));
+        start_block (condbx);
+        
+      ] @ cond_ins_list @ 
+      [
+        add_insn (Some is_cond_true, Ll.Icmp (Ll.Eq, I1, c_op, Ll.IConst1 true));
+        term_block (Ll.Cbr (Ll.Id is_cond_true, tbx, bbx));
+        start_block (tbx);
+      ] @ body_ins_list @ 
+      [
+        term_block (Ll.Br (condbx));
+        start_block (bbx);
+      ] in 
+    (env, ins)
+
   | _ -> raise Unimplemented
     
 let create_initial_environment : environment =
