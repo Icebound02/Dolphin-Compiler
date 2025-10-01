@@ -184,8 +184,9 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let cins = add_insn (var, Ll.Call (translate_rettyp typ, Ll.Gid sym, paramls)) in
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
 
-let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
-  (**| TAst.VarDeclStm {name = Ident {sym}; tp = typ; body = exp} -> 
+let translate_single_declaration (env : environment) (decl : TAst.single_declaration) : (environment * buildlet list) =
+  match decl with
+  | Declaration {name = Ident {sym}; tp = typ; body = exp}-> 
     (* Should allocate memory for the variable and store it in the env *)
     let x = fresh_variable_gen () in
     let xtp = translate_typ typ in
@@ -193,7 +194,22 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let upenv = insert_decl env sym (x, xtp) in
     let bins, bop = translate_expr env exp in
     let mins = add_insn (None, Ll.Store (xtp, bop, Ll.Id x)) in
-    upenv, [ins] @ bins @ [mins]*)
+    upenv, [ins] @ bins @ [mins]
+
+let translate_declaration_block (env : environment) (decl_block : TAst.declaration_block) : (environment * buildlet list) = 
+  match decl_block with
+  | DeclBlock ls -> let (up_env, typed_sd) = 
+    List.fold_left
+    (
+      fun (e, typed_sd) sd -> 
+        let (updated_env, tsd) = translate_single_declaration e sd in
+        (updated_env, typed_sd @ tsd)
+    ) (env, []) ls in
+    (up_env, typed_sd)
+
+let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
+  | TAst.VarDeclStm decl_block -> 
+    translate_declaration_block env decl_block
   | TAst.ExprStm {expr = expo} ->
     (
       match expo with

@@ -4,8 +4,6 @@
 
 module TAst = TypedAst
 
-exception Unimplemented
-
 let typecheck_typ = function
 | Ast.Int -> TAst.Int
 | Ast.Bool -> TAst.Bool
@@ -140,8 +138,8 @@ and typecheck_expr (env : Env.environment) expr (tp:TAst.rettyp) : TAst.expr =
   texpr
 
 
-let typecheck_single_declaration (dec : Ast.single_declaration) (env : Env.environment) : (Env.environment * TAst.single_declaration) =
-  match dec with
+let typecheck_single_declaration (decl : Ast.single_declaration) (env : Env.environment) : (Env.environment * TAst.single_declaration) =
+  match decl with
   | Declaration {name = Ident id; tp = t; body = exp} -> 
     (
       match t with
@@ -247,8 +245,6 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
     let extfioenv = {fioenv with is_inside_fororwhile = true} in
     let _, tbstmt = typecheck_statement extfioenv bstmt in
     env, TAst.ForStm {init = tfio; cond = tcexpo; update = tupexpo; body = tbstmt}
-
-  | _ -> raise Unimplemented 
 
 (* should use typecheck_statement to check the block of statements. *)
 and typecheck_statement_seq env stms = 
