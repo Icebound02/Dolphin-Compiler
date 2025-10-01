@@ -195,6 +195,9 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   | ReturnStm {ret = exp} -> 
     let texp = typecheck_expr env exp (RetTyp Int) in 
     env, ReturnStm {ret = texp}
+  | WhileStm {cond = exp; body = stm} -> let texp = typecheck_expr env exp (RetTyp Bool) 
+                                         in let (_, tstm) = typecheck_statement env stm
+                                         in env, TAst.WhileStm{cond = texp; body = tstm}
   | _ -> raise Unimplemented 
 
 (* should use typecheck_statement to check the block of statements. *)
