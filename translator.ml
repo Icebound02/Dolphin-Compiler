@@ -9,10 +9,12 @@ let inc = fun ctr -> ctr := !ctr + 1 ; !ctr - 1
 
 let fresh_variable_gen () : Symbol.symbol = Symbol.symbol ("x" ^ string_of_int (inc ctr))
 
-type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t }
+type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t ; 
+                     loop_labels : (Ll.lbl * Ll.lbl) option 
+                   }
 
 let insert_decl env sym (x, ty) =
-  {id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
+  {env with id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
 
 let lookup_operand env sym = 
   Symbol.Table.find sym env.id
@@ -271,9 +273,33 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
       [
         term_block (Ll.Br (condbx));
         start_block (bbx);
-      ] in 
+      ] in
+      let up_env = {env with loop_labels = Some (condbx, bbx)} in
+    (up_env, ins)
+  | BreakStm -> 
+    let _, bbx = 
+    (
+      match env.loop_labels with
+      | Some ll-> ll
+      | None -> failwith ("Shouldnt be possible")
+    ) in
+    let ins = 
+    [
+      term_block (Ll.Br (bbx));
+    ] in
     (env, ins)
-
+  | ContinueStm -> 
+    let cbx, _  = 
+    (
+      match env.loop_labels with
+      | Some ll-> ll
+      | None -> failwith ("Shouldnt be possible")
+    ) in
+    let ins = 
+      [
+        term_block (Ll.Br (cbx))
+      ] in
+      (env, ins)
   | _ -> raise Unimplemented
     
 let create_initial_environment : environment =
@@ -282,7 +308,7 @@ let create_initial_environment : environment =
   let e1 = Symbol.Table.empty in
   let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
   let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
-  {id = e3}
+  {id = e3 ; loop_labels = None}
 let translate_prog (prog : TAst.program) : Ll.prog = 
   let initial_environment = create_initial_environment in
   let _, all_insn = List.fold_left (
