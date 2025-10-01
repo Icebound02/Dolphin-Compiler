@@ -1,0 +1,9 @@
+(executable
+ (name main)
+ (public_name dolphin)
+ (preprocess (pps ppx_yojson_conv))
+ (libraries yojson printbox printbox-text cmdliner))
+
+(env
+ (dev
+  (flags (:standard -warn-error -A))))
