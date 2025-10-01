@@ -195,9 +195,12 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   | ReturnStm {ret = exp} -> 
     let texp = typecheck_expr env exp (RetTyp Int) in 
     env, ReturnStm {ret = texp}
-  | WhileStm {cond = exp; body = stm} -> let texp = typecheck_expr env exp (RetTyp Bool) 
-                                         in let (_, tstm) = typecheck_statement env stm
-                                         in env, TAst.WhileStm{cond = texp; body = tstm}
+  | WhileStm {cond = exp; body = stm} -> 
+    let texp = typecheck_expr env exp (RetTyp Bool) in
+    let while_env = {env with is_inside_fororwhile = true} in
+    let (_, tstm) = typecheck_statement while_env stm in
+    env, TAst.WhileStm{cond = texp; body = tstm}
+  | BreakStm -> if not env.is_inside_fororwhile then env.errors := !(env.errors) @ [Errors.BreakOutsideLoop] ; env, TAst.BreakStm
   | _ -> raise Unimplemented 
 
 (* should use typecheck_statement to check the block of statements. *)
