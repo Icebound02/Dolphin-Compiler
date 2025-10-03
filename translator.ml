@@ -209,6 +209,15 @@ let translate_declaration_block (env : environment) (decl_block : TAst.declarati
     ) (env, []) ls in
     (up_env, typed_sd)
 
+let translate_for_init (env : environment) (for_init : TAst.for_init) : (environment * buildlet list) = 
+  match for_init with
+    | FIDecl decl_block -> 
+      translate_declaration_block env decl_block
+    | FIExpr expr -> 
+      let ins, _ = translate_expr env expr in
+      env, ins
+
+
 let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
   | TAst.VarDeclStm decl_block -> 
     translate_declaration_block env decl_block
@@ -301,7 +310,62 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
         start_block (fresh_variable_gen ()) (*Hack to make sure we avoid terminating a block twice*)
       ] in
       (env, ins)
-  | _ -> raise Unimplemented
+  | ForStm {init = fio; cond = cexpo; update = upexpo; body = bstmt} -> 
+    let update_x = fresh_variable_gen () in
+    let cond_x = fresh_variable_gen () in
+    let loop_x = fresh_variable_gen () in
+    let end_x = fresh_variable_gen () in
+    let upenv, init_ins = 
+    (
+      match fio with 
+        | Some fi ->
+          translate_for_init env fi
+        | None ->
+          env, []
+    ) in
+    let cond_ins =
+      (
+        match cexpo with
+          | Some cexp ->
+            let ins, cop = translate_expr upenv cexp in
+            ins @
+            [
+              term_block (Ll.Cbr (cop, loop_x, end_x)) ;
+            ]
+          | None ->
+            [
+              term_block (Ll.Br (loop_x))
+            ]
+      ) in
+    let update_ins =
+      (
+        match upexpo with
+          | Some upexp ->
+            let ins, _ = translate_expr upenv upexp in
+          ins
+          | None ->
+            []
+      ) in
+    let upenv_looplabels = {upenv with loop_labels = Some (update_x, end_x)} in
+    let _, body_ins = translate_statement upenv_looplabels bstmt in
+    let for_ins = 
+    init_ins @
+      [
+        term_block (Ll.Br (cond_x)) ;
+        start_block (update_x) 
+      ] @ update_ins @
+      [
+        term_block (Ll.Br (cond_x)) ;
+        start_block (cond_x) 
+      ] @ cond_ins @
+      [
+        start_block (loop_x) 
+      ] @ body_ins @
+      [
+        term_block (Ll.Br (update_x)) ;
+        start_block (end_x) 
+      ] in
+    env, for_ins
     
 let create_initial_environment : environment =
   let pi = Symbol.symbol "print_integer" in
