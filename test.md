@@ -290,4 +290,57 @@ while (z != 69) {
 
 return 0;
 *)
+
+(* --- Test 25 (TypeMismatch) ---
+for (var i = 5; i += 1; i += 1) {
+    var x = 5;
+    if (x == 3) {
+        break;
+    }
+}
+
+return 10;
+*)
+(* --- Test 26 (Works) ---
+var res = 0;
+while (true) {
+    var sum = 0;
+    for (;;) {
+        var x = 5;
+        while (x != 0) {
+            x = x - 1;
+        }
+        break;
+    }
+    var loop_amount = 10;
+    for (var i = 1; i <= loop_amount; i = i + 1) {
+        for (var j : int = 0; j < loop_amount; j = j + 1) {
+            if (i == 5) {
+                continue;
+            }
+            sum = sum + i + j;
+            print_integer(sum);
+        }
+    }
+    res = sum;
+    break;
+}
+var x = 120;
+return res;
+*)
+
+(* --- Test 27 (Works) --- 
+var x : int = 5, y : bool = true, z : int = 25;
+y = x == z;
+var yres = 0;
+if (y) {
+    yres = 1;
+}
+print_integer(yres);
+var one : int = 1, two = 2, three = 3;
+
+var mul : int = one * two * three;
+
+return mul;
+*)
 ````
