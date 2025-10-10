@@ -208,4 +208,153 @@ var x : int = 3;
 var y : int = false;
 return x; 
 *)
+
+(* --- Test 22 (BreakOutsideLoop) ---
+break;
+
+return 1;
+*)
+
+(* --- Test 23 (ContinueOutsideLoop) ---
+continue;
+
+return 1;
+*)
+
+(* --- Test 24 (Works) ---
+var loop = 10;
+var x = 0;
+for (var i = 1; i <= loop; i = i + 1){
+    x = x + i;
+}
+
+for (;;x = x - 1){
+    if (x == 10) {
+        break;
+    }
+    else {
+        continue;
+    }
+}
+var y = 0;
+for (;;) {
+    x = x + 1;
+    if (x > 20) {
+        break;
+    }
+    else {
+        y = y + 1;
+        print_integer(y);
+        continue;
+    }
+}
+for (var z = 20;;) {
+    print_integer(z);
+    break;
+}
+for (;y < 30;){
+    y = y + 1;
+}
+for (var f = true; f == true;) {
+    for (var j = 0, k = 10; j < k; j = j + 1){
+        if (j == 5) {
+            print_integer(j);
+            f = false;
+            continue;
+        }
+    }
+}
+print_integer(y);
+
+var k : int = 69, z = 420, h = k + z;
+return x + h;
+*)
+
+(* --- Test 25 (Works) ---
+
+var x = 0, y = 10, z = 420;
+while (true) {
+    x = x + 2;
+    if (y - x == 0) {
+        break;
+    }
+    else {
+        y = y + 1;
+    }
+    continue;
+}
+
+while (z != 69) {
+    z = z - 1;
+}
+
+return 0;
+*)
+
+(* --- Test 26 (TypeMismatch) ---
+for (var i = 5; i += 1; i += 1) {
+    var x = 5;
+    if (x == 3) {
+        break;
+    }
+}
+
+return 10;
+*)
+(* --- Test 27 (Works) ---
+var res = 0;
+while (true) {
+    var sum = 0;
+    for (;;) {
+        var x = 5;
+        while (x != 0) {
+            x = x - 1;
+        }
+        break;
+    }
+    var loop_amount = 10;
+    for (var i = 1; i <= loop_amount; i = i + 1) {
+        for (var j : int = 0; j < loop_amount; j = j + 1) {
+            if (i == 5) {
+                continue;
+            }
+            sum = sum + i + j;
+            print_integer(sum);
+        }
+    }
+    res = sum;
+    break;
+}
+var x = 120;
+return res;
+*)
+
+(* --- Test 28 (Works) --- *)
+(* 
+var x : int = 5, y : bool = true, z : int = 25;
+y = x == z;
+var yres = 0;
+if (y) {
+    yres = 1;
+}
+print_integer(yres);
+var one : int = 1, two = 2, three = 3;
+
+var mul : int = one * two * three;
+
+return mul;
+*)
+
+(* --- Test 29 (Double ReturnStm ---)
+(*
+return 1;
+return 0;
+*)
+
+(* --- Test 30 (Works) --- *)
+(*
+var x = 5;
+if ((x = 10) == x) return 1;
+return x;
+*)
 ````

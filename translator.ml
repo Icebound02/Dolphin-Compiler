@@ -1,7 +1,7 @@
 module TAst = TypedAst
 open CfgBuilder
 
-
+exception Unimplemented
 let ctr = ref 0
 
 let rst = fun ctr -> ctr := 0
@@ -9,10 +9,12 @@ let inc = fun ctr -> ctr := !ctr + 1 ; !ctr - 1
 
 let fresh_variable_gen () : Symbol.symbol = Symbol.symbol ("x" ^ string_of_int (inc ctr))
 
-type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t }
+type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t ; 
+                     loop_labels : (Ll.lbl * Ll.lbl) option 
+                   }
 
 let insert_decl env sym (x, ty) =
-  {id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
+  {env with id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
 
 let lookup_operand env sym = 
   Symbol.Table.find sym env.id
@@ -59,7 +61,7 @@ and type_of_lval = function
 
 let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
-  | TAst.Boolean {bool = b} -> [], Ll.BConst b
+  | TAst.Boolean {bool = b} -> [], Ll.IConst1 b
   | TAst.BinOp {left = lexp ; op = binop; right = rexp; tp = typ} -> 
     let l, lop = translate_expr env lexp in
     let r, rop = translate_expr env rexp in
@@ -81,7 +83,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
                 add_alloca (res, Ll.I1);
                 term_block (Ll.Cbr (lop, trueb, checkr));
                 start_block (trueb);
-                add_insn (None, Ll.Store (ty, Ll.BConst true, Ll.Id res));
+                add_insn (None, Ll.Store (ty, Ll.IConst1 true, Ll.Id res));
                 term_block (Ll.Br (endb));
                 start_block (checkr);
               ] in
@@ -104,7 +106,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
                 add_alloca (res, Ll.I1);
                 term_block (Ll.Cbr (lop, checkr, falseb));
                 start_block (falseb);
-                add_insn (None, Ll.Store (ty, Ll.BConst false, Ll.Id res));
+                add_insn (None, Ll.Store (ty, Ll.IConst1 false, Ll.Id res));
                 term_block (Ll.Br (endb));
                 start_block (checkr);
               ] in
@@ -151,7 +153,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
           ]
         | Lnot -> 
           [
-            add_insn (Some x, Ll.Binop (Ll.Xor, I1, (Ll.BConst true), op))
+            add_insn (Some x, Ll.Binop (Ll.Xor, I1, (Ll.IConst1 true), op))
           ]
     ) in
     opins @ ins, Ll.Id x
@@ -168,7 +170,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       [
         add_insn (None, Ll.Store (ty, rexpop, op))
       ] in
-    rexpins @ ins, op (*Returns the lval operand*)
+    rexpins @ ins, rexpop (*Returns the lval operand*)
   | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let var = 
     (
@@ -184,8 +186,9 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let cins = add_insn (var, Ll.Call (translate_rettyp typ, Ll.Gid sym, paramls)) in
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
 
-let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
-  | TAst.VarDeclStm {name = Ident {sym}; tp = typ; body = exp} -> 
+let translate_single_declaration (env : environment) (decl : TAst.single_declaration) : (environment * buildlet list) =
+  match decl with
+  | Declaration {name = Ident {sym}; tp = typ; body = exp}-> 
     (* Should allocate memory for the variable and store it in the env *)
     let x = fresh_variable_gen () in
     let xtp = translate_typ typ in
@@ -194,6 +197,30 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     let bins, bop = translate_expr env exp in
     let mins = add_insn (None, Ll.Store (xtp, bop, Ll.Id x)) in
     upenv, [ins] @ bins @ [mins]
+
+let translate_declaration_block (env : environment) (decl_block : TAst.declaration_block) : (environment * buildlet list) = 
+  match decl_block with
+  | DeclBlock ls -> let (up_env, typed_sd) = 
+    List.fold_left
+    (
+      fun (e, typed_sd) sd -> 
+        let (updated_env, tsd) = translate_single_declaration e sd in
+        (updated_env, typed_sd @ tsd)
+    ) (env, []) ls in
+    (up_env, typed_sd)
+
+let translate_for_init (env : environment) (for_init : TAst.for_init) : (environment * buildlet list) = 
+  match for_init with
+    | FIDecl decl_block -> 
+      translate_declaration_block env decl_block
+    | FIExpr expr -> 
+      let ins, _ = translate_expr env expr in
+      env, ins
+
+
+let rec translate_statement (env : environment) (stmt: TAst.statement) : (environment * buildlet list)= match stmt with
+  | TAst.VarDeclStm decl_block -> 
+    translate_declaration_block env decl_block
   | TAst.ExprStm {expr = expo} ->
     (
       match expo with
@@ -233,8 +260,114 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
   | ReturnStm {ret = retexp} ->
     let rins, rop = translate_expr env retexp in
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
-     env, rins @ [tbins]
-
+     env, rins @ [tbins] @ [
+      start_block(fresh_variable_gen())
+     ]
+  | WhileStm {cond = exp; body = stm} -> 
+    let condbx = fresh_variable_gen () in
+    let (cond_ins_list, c_op) = translate_expr env exp in
+    let is_cond_true = fresh_variable_gen () in
+    let tbx = fresh_variable_gen () in
+    let bbx = fresh_variable_gen () in
+    let up_env = {env with loop_labels = Some (condbx, bbx)} in
+    let (_, body_ins_list) = translate_statement up_env stm in
+    let ins = 
+      [
+        term_block (Ll.Br (condbx));
+        start_block (condbx)
+      ] @ cond_ins_list @ 
+      [
+        add_insn (Some is_cond_true, Ll.Icmp (Ll.Eq, I1, c_op, Ll.IConst1 true));
+        term_block (Ll.Cbr (Ll.Id is_cond_true, tbx, bbx));
+        start_block (tbx)
+      ] @ body_ins_list @ 
+      [
+        term_block (Ll.Br (condbx));
+        start_block (bbx)
+      ] in
+    (env, ins)
+  | BreakStm -> 
+    let _, bbx = 
+    (
+      match env.loop_labels with
+      | Some ll-> ll
+      | None -> failwith ("Shouldnt be possible")
+    ) in
+    let ins = 
+    [
+      term_block (Ll.Br (bbx));
+      start_block (fresh_variable_gen ()) (*Hack to make sure we avoid terminating a block twice*)
+    ] in
+    (env, ins)
+  | ContinueStm -> 
+    let cbx, _  = 
+    (
+      match env.loop_labels with
+      | Some ll-> ll
+      | None -> failwith ("Shouldnt be possible")
+    ) in
+    let ins = 
+      [
+        term_block (Ll.Br (cbx));
+        start_block (fresh_variable_gen ()) (*Hack to make sure we avoid terminating a block twice*)
+      ] in
+      (env, ins)
+  | ForStm {init = fio; cond = cexpo; update = upexpo; body = bstmt} -> 
+    let update_x = fresh_variable_gen () in
+    let cond_x = fresh_variable_gen () in
+    let loop_x = fresh_variable_gen () in
+    let end_x = fresh_variable_gen () in
+    let upenv, init_ins = 
+    (
+      match fio with 
+        | Some fi ->
+          translate_for_init env fi
+        | None ->
+          env, []
+    ) in
+    let cond_ins =
+      (
+        match cexpo with
+          | Some cexp ->
+            let ins, cop = translate_expr upenv cexp in
+            ins @
+            [
+              term_block (Ll.Cbr (cop, loop_x, end_x)) ;
+            ]
+          | None ->
+            [
+              term_block (Ll.Br (loop_x))
+            ]
+      ) in
+    let update_ins =
+      (
+        match upexpo with
+          | Some upexp ->
+            let ins, _ = translate_expr upenv upexp in
+          ins
+          | None ->
+            []
+      ) in
+    let upenv_looplabels = {upenv with loop_labels = Some (update_x, end_x)} in
+    let _, body_ins = translate_statement upenv_looplabels bstmt in
+    let for_ins = 
+    init_ins @
+      [
+        term_block (Ll.Br (cond_x)) ;
+        start_block (update_x) 
+      ] @ update_ins @
+      [
+        term_block (Ll.Br (cond_x)) ;
+        start_block (cond_x) 
+      ] @ cond_ins @
+      [
+        start_block (loop_x) 
+      ] @ body_ins @
+      [
+        term_block (Ll.Br (update_x)) ;
+        start_block (end_x) 
+      ] in
+    env, for_ins
     
 let create_initial_environment : environment =
   let pi = Symbol.symbol "print_integer" in
@@ -242,7 +375,7 @@ let create_initial_environment : environment =
   let e1 = Symbol.Table.empty in
   let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
   let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
-  {id = e3}
+  {id = e3 ; loop_labels = None}
 let translate_prog (prog : TAst.program) : Ll.prog = 
   let initial_environment = create_initial_environment in
   let _, all_insn = List.fold_left (
