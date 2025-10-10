@@ -170,7 +170,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       [
         add_insn (None, Ll.Store (ty, rexpop, op))
       ] in
-    rexpins @ ins, op (*Returns the lval operand*)
+    rexpins @ ins, rexpop (*Returns the lval operand*)
   | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let var = 
     (
@@ -260,7 +260,9 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
   | ReturnStm {ret = retexp} ->
     let rins, rop = translate_expr env retexp in
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
-     env, rins @ [tbins]
+     env, rins @ [tbins] @ [
+      start_block(fresh_variable_gen())
+     ]
   | WhileStm {cond = exp; body = stm} -> 
     let condbx = fresh_variable_gen () in
     let (cond_ins_list, c_op) = translate_expr env exp in

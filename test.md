@@ -291,7 +291,7 @@ while (z != 69) {
 return 0;
 *)
 
-(* --- Test 25 (TypeMismatch) ---
+(* --- Test 26 (TypeMismatch) ---
 for (var i = 5; i += 1; i += 1) {
     var x = 5;
     if (x == 3) {
@@ -301,7 +301,7 @@ for (var i = 5; i += 1; i += 1) {
 
 return 10;
 *)
-(* --- Test 26 (Works) ---
+(* --- Test 27 (Works) ---
 var res = 0;
 while (true) {
     var sum = 0;
@@ -329,7 +329,8 @@ var x = 120;
 return res;
 *)
 
-(* --- Test 27 (Works) --- 
+(* --- Test 28 (Works) --- *)
+(* 
 var x : int = 5, y : bool = true, z : int = 25;
 y = x == z;
 var yres = 0;
@@ -342,5 +343,18 @@ var one : int = 1, two = 2, three = 3;
 var mul : int = one * two * three;
 
 return mul;
+*)
+
+(* --- Test 29 (Double ReturnStm ---)
+(*
+return 1;
+return 0;
+*)
+
+(* --- Test 30 (Works) --- *)
+(*
+var x = 5;
+if ((x = 10) == x) return 1;
+return x;
 *)
 ````
