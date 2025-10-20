@@ -1,9 +1,16 @@
-(executable
- (name main)
- (public_name dolphin)
+(executables
+ (names main dummyparser)
+ (public_names dolphin dummyparser)
  (preprocess (pps ppx_yojson_conv))
  (libraries yojson printbox printbox-text cmdliner))
+
+ (ocamllex lexer)
 
 (env
  (dev
   (flags (:standard -warn-error -A))))
+
+ (menhir
+      (modules parser)
+      (flags --dump)
+ )

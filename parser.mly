@@ -1,3 +1,4 @@
+%start <Ast.program option> prog
 // end of file
 %token EOF
 // integer literals
@@ -30,3 +31,7 @@
 %token NIL VAR IF ELSE WHILE FOR BREAK CONTINUE RETURN NEW
 // types
 %token INT BOOL STRING BYTE VOID RECORD
+%%
+
+prog:
+    |EOF {None};
