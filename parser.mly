@@ -34,4 +34,4 @@
 %%
 
 prog:
-    |EOF {None};
+    | EOF {None};
