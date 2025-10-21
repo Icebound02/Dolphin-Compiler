@@ -48,8 +48,6 @@
 
 %%
 
-prog:
-    | stmts = stmt* EOF {stmts};
 
 bool:
     | TRUE {true}
@@ -76,7 +74,7 @@ bool:
 
 
 %inline lval:
-    | i = IDENT {Var {Ident {name = i; loc = $startpos}}}
+    | i = IDENT {Var (Ident {name = i; loc = $startpos})}
 
 %inline args: 
     | exp = expr { [exp] }
@@ -92,5 +90,30 @@ expr:
     | lvl = lval ASSIGN rhs = expr { Assignment {lvl = lvl; rhs = rhs; loc = $startpos}}
     | name = IDENT LPAREN args = args RPAREN {Call {fname = name; args = args; loc = $startpos}}
 
-stmt:
+exprstmt:
+    |   { None }
+    | exp = expr { Some exp }
 
+typ:
+    | BOOL { Bool {loc = $startpos}}
+    | INT { Int {loc = $startpos}}
+
+singledecl:
+    | id = IDENT ASSIGN exp = expr { Declaration {name = id; tp = None; body = exp; loc = $startpos} }
+    | id = IDENT COLON typ = typ ASSIGN exp = expr { Declaration {name = id; tp = Some typ; body = exp; loc = $startpos} }
+declblock:
+    | sdecl = singledecl SEMICOLON { [sdecl] }
+    | sdecl = singledecl COMMA ls = declblock { [sdecl] @ ls } 
+compoundstmt:
+    | stmt = stmt { [stmt]}
+    | stmt = stmt ls = compoundstmt { [stmt] @ ls}
+stmt:
+    | VAR decls = declblock { VarDeclStm (DeclBlock {declarations = decls; loc = $startpos}) }
+    | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = $startpos}} 
+    | WHILE LPAREN cexp = expr RPAREN LBRACKET bstmt = stmt RBRACKET {WhileStm {cond = cexpr; body = bstmt; loc = $startpos} }
+    | BREAK SEMICOLON { BreakStm {loc = $startpos} }
+    | CONTINUE SEMICOLON { ContinueStm {loc = $startpos} }
+    | cmpstmt = compoundstmt { CompoundStm {stms = cmpstmt; loc = $startpos} }
+    | RETURN exp = expr { ReturnStm {ret = exp; loc = $startpos} }
+prog:
+    | stmts = stmt* EOF {stmts};
