@@ -51,11 +51,18 @@ rule token = parse
 | "<="           { LE }
 | "=="           { EQ }
 | "!="           { NEQ }
-| "||"           { OR }
-| "&&"           { AND }
-| '!'            { NOT }
+| "||"           { LOR }
+| "&&"           { LAND }
+| '!'            { LNOT }
 | '.'            { DOT }
 | ','            { COMMMA }
+| ';'            { SEMICOLON }
+| ':'            { COLON }
+| '{'            { LBRACKET }
+| '}'            { RBRACKET }
+| '['            { LBRACE }
+| ']'            { RBRACE }
+| '='            { ASSIGN }
 | _ as c         { raise (Err (Printf.sprintf "Unknown character '%c'." c)) }
 
 and single_line_comment = parse
