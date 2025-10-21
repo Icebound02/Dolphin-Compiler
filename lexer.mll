@@ -55,7 +55,7 @@ rule token = parse
 | "&&"           { LAND }
 | '!'            { LNOT }
 | '.'            { DOT }
-| ','            { COMMMA }
+| ','            { COMMA }
 | ';'            { SEMICOLON }
 | ':'            { COLON }
 | '{'            { LBRACKET }
