@@ -14,6 +14,7 @@ let identifier = (valid_id+ (valid_id | digit)*)
 rule token = parse
 | eof            { EOF } 
 | '('            { LPAREN }
+| ')'            { RPAREN }
 | [' ' '\t']            { token lexbuf }
 | '\n'           { Lexing.new_line lexbuf; token lexbuf }
 | digit+  as i    { INT_LIT (Int64.of_int (int_of_string i)) }
@@ -39,6 +40,11 @@ rule token = parse
 | "new"          { NEW }
 | "length_of"    { LENGTHOF }
 | identifier as i     { IDENT i }
+| '+'            { PLUS }
+| '-'            { MINUS }
+| '/'            { DIV }
+| '*'            { MUL }
+| '%'            { REM }
 | _ as c         { raise (Err (Printf.sprintf "Unknown character '%c'." c)) }
 
 and single_line_comment = parse
