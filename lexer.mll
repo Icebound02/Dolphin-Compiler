@@ -8,14 +8,15 @@ let comment_counter = ref 0
 }
 
 let digit = ['0'-'9']
-let identifier = _ | ((['a'-'z'] | ['A'-'Z'])+ (['a'-'z'] | ['A'-'Z'] | digit)*)
+let valid_id = ['a'-'z'] | ['A'-'Z'] | '_'
+let identifier = (valid_id+ (valid_id | digit)*)
 
 rule token = parse
 | eof            { EOF } 
 | '('            { LPAREN }
 | [' ' '\t']            { token lexbuf }
 | '\n'           { Lexing.new_line lexbuf; token lexbuf }
-| digit+ ' ' as i    { INT_LIT (Int64.of_int (int_of_string i)) }
+| digit+  as i    { INT_LIT (Int64.of_int (int_of_string i)) }
 | "//"           { single_line_comment lexbuf }
 | "/*"           { multi_line_comment lexbuf }
 | "true"         { TRUE }
