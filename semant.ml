@@ -5,67 +5,75 @@
 module TAst = TypedAst
 
 let typecheck_typ = function
-| Ast.Int -> TAst.Int
-| Ast.Bool -> TAst.Bool
+| Ast.Int _-> TAst.Int
+| Ast.Bool _-> TAst.Bool
 
 let typecheck_binop = function
-| Ast.Plus -> TAst.Plus
-| Ast.Minus -> TAst.Minus
-| Ast.Mul -> TAst.Mul
-| Ast.Div -> TAst.Div
-| Ast.Rem -> TAst.Rem
-| Ast.Lt -> TAst.Lt
-| Ast.Le -> TAst.Le
-| Ast.Gt -> TAst.Gt
-| Ast.Ge -> TAst.Ge
-| Ast.Lor -> TAst.Lor
-| Ast.Land -> TAst.Land
-| Ast.Eq -> TAst.Eq
-| Ast.NEq -> TAst.NEq
+| Ast.Plus _-> TAst.Plus
+| Ast.Minus _-> TAst.Minus
+| Ast.Mul _-> TAst.Mul
+| Ast.Div _-> TAst.Div
+| Ast.Rem _-> TAst.Rem
+| Ast.Lt _ -> TAst.Lt
+| Ast.Le _-> TAst.Le
+| Ast.Gt _-> TAst.Gt
+| Ast.Ge _-> TAst.Ge
+| Ast.Lor _-> TAst.Lor
+| Ast.Land _-> TAst.Land
+| Ast.Eq _-> TAst.Eq
+| Ast.NEq _-> TAst.NEq
 
+let get_expr_location = function
+| Ast.Integer {loc; _} -> loc
+| Ast.Boolean {loc; _} -> loc
+| Ast.BinOp {loc; _} -> loc
+| Ast.UnOp {loc; _} -> loc
+| Ast.Lval (Var (Ident {loc; _})) -> loc
+| Ast.Assignment {loc; _} -> loc
+| Ast.Call {loc; _} -> loc
 
 
 (* should return a pair of a typed expression and its inferred type. you can/should use typecheck_expr inside infertype_expr. *)
 let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   match expr with
-  | Ast.Integer {int = i} -> TAst.Integer {int = i}, RetTyp Int
-  | Ast.Boolean {bool = b} -> TAst.Boolean {bool = b}, RetTyp Bool
-    | Ast.BinOp {left = lexpr; op = bop; right = rexpr;} -> (
+  | Ast.Integer {int = i; _} -> TAst.Integer {int = i}, RetTyp Int
+  | Ast.Boolean {bool = b; _} -> TAst.Boolean {bool = b}, RetTyp Bool
+    | Ast.BinOp {left = lexpr; op = bop; right = rexpr;_} -> (
       match bop with
-        | Plus| Minus | Mul | Div | Rem -> 
+        | Plus _ | Minus _| Mul _ | Div _ | Rem _-> 
           let ltexpr = typecheck_expr env lexpr (RetTyp Int) in
           let rtexpr = typecheck_expr env rexpr (RetTyp Int) in 
           TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Int}, RetTyp Int
-        | Lt | Le | Gt | Ge -> 
+        | Lt _| Le _| Gt _| Ge _ -> 
           let ltexpr = typecheck_expr env lexpr (RetTyp Int) in
           let rtexpr = typecheck_expr env rexpr (RetTyp Int) in 
           TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
-        | Eq | NEq -> 
+        | Eq {loc}| NEq {loc}-> 
           let (ltexpr, ltype) = infertype_expr env lexpr in 
           let (rtexpr, rtype) = infertype_expr env rexpr in 
             (match (ltype, rtype) with
               | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool -> 
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
               | _ -> 
-                    env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype}] ;
+                    env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
-        | Lor | Land -> 
+        | Lor _| Land _-> 
           let ltexpr = typecheck_expr env lexpr (RetTyp Bool) in 
           let rtexpr = typecheck_expr env rexpr (RetTyp Bool) in
           TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool)                                   
-  | Ast.UnOp {op = unop; operand = expr} -> 
+  | Ast.UnOp {op = unop; operand = expr; _} -> 
       (
         match unop with 
-          | Neg -> 
+          | Neg _-> 
             let texpr = typecheck_expr env expr (RetTyp Int) in 
             TAst.UnOp {op = TAst.Neg; operand = texpr; tp = TAst.Int}, RetTyp Int
-          | Lnot -> 
+          | Lnot _-> 
             let texpr = typecheck_expr env expr (RetTyp Bool) in 
             TAst.UnOp {op = TAst.Lnot; operand = texpr; tp = TAst.Bool}, RetTyp Bool
       )
   | Ast.Lval lval -> 
     let tlvl, tp = infertype_lval env lval in TAst.Lval tlvl, tp
-  | Ast.Assignment {lvl = lval; rhs = expr} -> 
+  | Ast.Assignment {lvl = lval; rhs = expr; _} -> 
     let tlvl, lvltp = infertype_lval env lval in 
     let texpr, exprt = infertype_expr env expr in 
     (
@@ -77,7 +85,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         | _ -> 
             typecheck_expr env expr lvltp, RetTyp ErrorType
     )
-  | Ast.Call {fname = (Ident i); args = exprls} -> 
+  | Ast.Call {fname = (Ident i); args = exprls; loc} -> 
       let f = Env.lookup_var_fun env (Symbol.symbol i.name) in 
             let tident = TAst.Ident {sym = Symbol.symbol i.name} in (* Convert the ident to a Typed ast ident*)
             let targs = List.map (fun x -> let texpr, _ = infertype_expr env x in texpr) exprls in (* Convert all the expr params to typed ast expr params*)
@@ -87,15 +95,15 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                       let l1_length = List.length exprls in (*Actual length of the expr parameter list*) 
                       let l2_length = List.length prmls in (*Expected Length of the parameters*)
                       if l1_length <> l2_length (*Check if the actual params length matches the expected*)
-                        then 
-                          let _ = env.errors := !(env.errors) @ [Errors.IncorrectParamLength {expected = l2_length; actual = l1_length}] in (* Update the environment with the errors*)
+                        then
+                          let _ = env.errors := !(env.errors) @ [Errors.IncorrectParamLength {expected = l2_length; actual = l1_length; loc}] in (* Update the environment with the errors*)
                           TAst.Call {fname = tident; args = targs; tp = rtp}, rtp 
                         else                     
                           let is_param_types_correct = List.for_all2 
                           (fun (TAst.Param {typ = tp; _}) y ->
                             let _, typ = infertype_expr env y in 
                               if typ <> RetTyp tp
-                                then let _ = env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = RetTyp tp; actual = typ}] in
+                                then let _ = env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = RetTyp tp; actual = typ; loc}] in
                                   false
                                 else 
                                     true
@@ -104,10 +112,10 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                             then  TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                             else TAst.Call {fname = tident; args = targs; tp = rtp}, rtp    
                   | Some (Var _) -> (* This is the case where a variable identifier is used as a function call - not allowed*)
-                        env.errors := !(env.errors) @ [Errors.ExpectedFunctionIdentifier {name = i.name}] ;
+                        env.errors := !(env.errors) @ [Errors.ExpectedFunctionIdentifier {name = i.name; loc}] ;
                         TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                   | None -> (* Case where the identifier was not found in the environment. *)
-                        env.errors := !(env.errors) @ [Errors.IdentifierDoesNotExist {name = i.name}] ;
+                        env.errors := !(env.errors) @ [Errors.IdentifierDoesNotExist {name = i.name; loc}] ;
                         TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                 )
 
@@ -134,13 +142,14 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
 and typecheck_expr (env : Env.environment) expr (tp:TAst.rettyp) : TAst.expr =
   let texpr, texprtp = infertype_expr env expr in
   if texprtp <> tp then 
-    env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = tp; actual = texprtp}] ;
+    (let loc = get_expr_location expr in
+    env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = tp; actual = texprtp; loc = loc}]) ;
   texpr
 
 
 let typecheck_single_declaration (decl : Ast.single_declaration) (env : Env.environment) : (Env.environment * TAst.single_declaration) =
   match decl with
-  | Declaration {name = Ident id; tp = t; body = exp} -> 
+  | Declaration {name = Ident id; tp = t; body = exp; loc} -> 
     (
       match t with
       | Some typ -> 
@@ -151,7 +160,7 @@ let typecheck_single_declaration (decl : Ast.single_declaration) (env : Env.envi
         (
           match typ with
             | Void -> 
-              env.errors := !(env.errors) @ [Errors.DeclCantBeVoid {name = id.name}];
+              env.errors := !(env.errors) @ [Errors.DeclCantBeVoid {name = id.name; loc}];
               env, TAst.Declaration  {name = (Ident {sym = Symbol.symbol id.name}); tp = ErrorType; body = texpr} (* Case where a decl is void - Not valid!*) (*Dont update the env*)
             | RetTyp t -> 
               Env.insert_local_decl env (Symbol.symbol id.name) t, TAst.Declaration  {name = (Ident {sym = Symbol.symbol id.name}); tp = t; body = texpr}  
@@ -160,7 +169,7 @@ let typecheck_single_declaration (decl : Ast.single_declaration) (env : Env.envi
 
 let typecheck_declaration_block( decl_block : Ast.declaration_block) (env : Env.environment) : (Env.environment * TAst.declaration_block) =
 match decl_block with
-  | DeclBlock ls -> let (up_env, typed_sd_ls) = List.fold_left (fun (e, typed_sd) sd -> let (updated_env, tsd) = typecheck_single_declaration sd e 
+  | DeclBlock {declarations = ls; _} -> let (up_env, typed_sd_ls) = List.fold_left (fun (e, typed_sd) sd -> let (updated_env, tsd) = typecheck_single_declaration sd e 
   in (updated_env, typed_sd @ [tsd])) (env, []) ls 
   in let tdecl_block = TAst.DeclBlock typed_sd_ls in (up_env, tdecl_block)
 
@@ -180,16 +189,16 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   match stm with
   | Ast.VarDeclStm decl_block -> 
     let (updated_env, td_block) = typecheck_declaration_block decl_block env in updated_env, VarDeclStm td_block
-  | ExprStm {expr = exp} -> 
+  | ExprStm {expr = exp; loc} -> 
     (
       match exp with
         | Some e -> let (texpr, _) = infertype_expr env e in (match e with
           | Ast.Assignment _ | Call _ ->  env, TAst.ExprStm {expr = Some texpr} (* Only accept assignemts and function calls as ExprStm*)
-          | _ -> env.errors := !(env.errors) @ [Errors.InvalidExpressionStmt ] ; env, TAst.ExprStm {expr = Some texpr} ) 
+          | _ -> env.errors := !(env.errors) @ [Errors.InvalidExpressionStmt {loc}] ; env, TAst.ExprStm {expr = Some texpr} ) 
         | None -> 
           env, TAst.ExprStm {expr = None}
     )
-  | IfThenElseStm{cond = exp; thbr = thenstmt; elbro = elstmt} -> 
+  | IfThenElseStm{cond = exp; thbr = thenstmt; elbro = elstmt; _} -> 
     let tcond = typecheck_expr env exp (RetTyp Bool) in                                                               
     let telstmto = 
       (
@@ -199,26 +208,26 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
       ) in 
       let _, tthenstmt = typecheck_statement env thenstmt in 
       env, TAst.IfThenElseStm {cond = tcond; thbr = tthenstmt; elbro = telstmto}
-  | CompoundStm{stms = stmtls} -> 
+  | CompoundStm{stms = stmtls; _} -> 
     let tls = typecheck_statement_seq env stmtls in 
     env, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
-  | ReturnStm {ret = exp} -> 
+  | ReturnStm {ret = exp; _} -> 
     let texp = typecheck_expr env exp (RetTyp Int) in 
     env, ReturnStm {ret = texp}
-  | WhileStm {cond = exp; body = stm} -> 
+  | WhileStm {cond = exp; body = stm; _} -> 
     let texp = typecheck_expr env exp (RetTyp Bool) in
     let while_env = {env with is_inside_fororwhile = true} in
     let (_, tstm) = typecheck_statement while_env stm in
     env, TAst.WhileStm{cond = texp; body = tstm}
-  | BreakStm -> 
+  | BreakStm {loc} -> 
     if not env.is_inside_fororwhile then 
-      env.errors := !(env.errors) @ [Errors.BreakOutsideLoop] ; 
+      env.errors := !(env.errors) @ [Errors.BreakOutsideLoop {loc}] ; 
     env, TAst.BreakStm
-  | ContinueStm -> 
+  | ContinueStm {loc} -> 
     if not env.is_inside_fororwhile then 
-      env.errors := !(env.errors) @ [Errors.ContinueOutsideLoop] ; 
+      env.errors := !(env.errors) @ [Errors.ContinueOutsideLoop {loc}] ; 
     env, TAst.ContinueStm
-  | ForStm {init = fio; cond = cexpo; update = upexpo; body = bstmt;} -> 
+  | ForStm {init = fio; cond = cexpo; update = upexpo; body = bstmt;_} -> 
     let fioenv, tfio = 
     (
       match fio with
@@ -269,7 +278,7 @@ let typecheck_prog (prg : Ast.program) =
       let tstmtls = typecheck_statement_seq initial_environment prg in
       tstmtls
     | _ -> 
-      initial_environment.errors := !(initial_environment.errors) @ [Errors.MissingReturnStatement] ;
+      initial_environment.errors := !(initial_environment.errors) @ [Errors.MissingReturnStatement ] ;
       let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
   ) in
   let errorls = !(initial_environment.errors) in
