@@ -108,6 +108,15 @@ else:
     |  {None}
     | ELSE body = conditionalbody {conditionalbody} 
 
+forinit:
+    |   {None}
+    | exp = expr {exp}
+    | db = declblock {db}
+
+forcondorupdate:
+    |   {None}
+    | exp = expr {exp}
+
 singledecl:
     | id = IDENT ASSIGN exp = expr { Declaration {name = id; tp = None; body = exp; loc = $startpos} }
     | id = IDENT COLON typ = typ ASSIGN exp = expr { Declaration {name = id; tp = Some typ; body = exp; loc = $startpos} }
@@ -122,6 +131,8 @@ stmt:
     | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = $startpos}} 
     | IF cexp = conditionalexpr tcb = conditionalbody elseoption = else { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = $startpos}}
     | WHILE cexp = conditionalexpr bstmt = conditionalbody {WhileStm {cond = cexpr; body = bstmt; loc = $startpos} }
+    | FOR LPAREN forinit = forinit SEMICOLON forcond = forcondorupdate SEMICOLON forupdate = forcondorupdate RPAREN bod = conditionalbody 
+        { ForStm {init = forinit; cond = forcond; update = forupdate; body = bod; loc = $startpos}}
     | BREAK SEMICOLON { BreakStm {loc = $startpos} }
     | CONTINUE SEMICOLON { ContinueStm {loc = $startpos} }
     | cmpstmt = compoundstmt { CompoundStm {stms = cmpstmt; loc = $startpos} }
