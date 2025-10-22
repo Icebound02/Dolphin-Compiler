@@ -14,7 +14,6 @@ type error =
 | InvalidExpressionStmt
 | BreakOutsideLoop
 | ContinueOutsideLoop
-(* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
 let error_to_string err =
