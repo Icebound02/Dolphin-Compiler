@@ -4,7 +4,7 @@ let _ =
   let rec printParsing () = 
     let lexres = Lexer.token buffer in 
     match lexres with  
-| EOF -> Printf.printf "Found EOF\n"
+    | EOF -> Printf.printf "Found EOF\n"
     | LPAREN -> Printf.printf "Found LPAREN\n"; printParsing ()
     | RPAREN -> Printf.printf "Found RPAREN\n"; printParsing ()
     | INT_LIT i -> Printf.printf "Found INT_LIT: %Ld\n" i; printParsing ()

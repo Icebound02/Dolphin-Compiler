@@ -40,15 +40,15 @@
 %nonassoc ELSE
 %nonassoc IF
 
-%nonassoc LT LE GT GE EQ NEQ
-
 %left PLUS MINUS
 %left MUL DIV REM
 %nonassoc NEG LNOT 
 %left LOR
 %left LAND
 
+%nonassoc LT LE GT GE EQ NEQ
 
+%right ASSIGN
 %%
 
 
@@ -73,7 +73,7 @@ bool:
 
 unop:
     | LNOT {Lnot {loc = make_location ($startpos, $endpos)}}
-    | MINUS %prec NEG {Neg {loc = make_location ($startpos, $endpos)}}
+    | MINUS {Neg {loc = make_location ($startpos, $endpos)}}
 
 
 %inline lval:
@@ -88,14 +88,14 @@ expr:
     | i = INT_LIT { Integer {int = i; loc = make_location ($startpos, $endpos)}}
     | b = bool { Boolean {bool = b; loc = make_location ($startpos, $endpos)}}
     | left = expr op = op right = expr {BinOp {left = left; op = op; right = right; loc = make_location ($startpos, $endpos)}}
-    | unop = unop exp = expr {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
+    | unop = unop exp = expr %prec NEG {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
     | lval = lval {Lval lval}
     | lvl = lval ASSIGN rhs = expr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
     | name = IDENT LPAREN args = args RPAREN {Call {fname = Ident {name = name; loc = make_location ($startpos, $endpos)}; args = args; loc = make_location ($startpos, $endpos)}}
 
 exprstmt:
-    |   { None }
     | exp = expr { Some exp }
+    |   { None }
 
 typ:
     | BOOL { Bool {loc = make_location ($startpos, $endpos)}}
@@ -107,17 +107,11 @@ conditionalexpr:
 conditionalbody:
     | body = stmt {body}
 
-elseopt:
+%inline elseopt:
     | ELSE body = conditionalbody {Some body}
+    |       { None }
 
-forinit:
-    | exp = expr { Some (FIExpr exp)}
-    | db = declblock {Some (FIDecl (DeclBlock {declarations = db; loc = make_location ($startpos, $endpos)}))}
-    |   {None}
 
-forcondorupdate:
-    | exp = expr {Some exp}
-    |   {None}
 
 singledecl:
     | id = IDENT ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
@@ -129,8 +123,15 @@ compoundstmt:
     | stmt = stmt { [stmt]}
     | stmt = stmt ls = compoundstmt { [stmt] @ ls}
 ifstmt:   
-    | IF cexp = conditionalexpr tcb = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = None; loc = make_location ($startpos, $endpos)}}
-    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = elseopt %prec IF { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = make_location ($startpos, $endpos)}}
+    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = elseopt { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = make_location ($startpos, $endpos)}}
+forinit:
+    | exp = expr { Some (FIExpr exp)}
+    | VAR db = declblock {Some (FIDecl (DeclBlock {declarations = db; loc = make_location ($startpos, $endpos)}))}
+    |           { None }
+forcondorupdate:
+    | exp = expr {Some exp}
+    |            { None }
+
 forstmt:
     | FOR LPAREN forinit = forinit SEMICOLON forcond = forcondorupdate SEMICOLON forupdate = forcondorupdate RPAREN bod = conditionalbody 
         { ForStm {init = forinit; cond = forcond; update = forupdate; body = bod; loc = make_location ($startpos, $endpos)}}
@@ -143,7 +144,7 @@ stmt:
     | fstmt = forstmt { fstmt }
     | BREAK SEMICOLON { BreakStm {loc = make_location ($startpos, $endpos)} }
     | CONTINUE SEMICOLON { ContinueStm {loc = make_location ($startpos, $endpos)} }
-    | RETURN exp = expr { ReturnStm {ret = exp; loc = make_location ($startpos, $endpos)} }
+    | RETURN exp = expr SEMICOLON { ReturnStm {ret = exp; loc = make_location ($startpos, $endpos)} }
     | LBRACKET cmpstmt = compoundstmt RBRACKET { CompoundStm {stms = cmpstmt; loc = make_location ($startpos, $endpos)} }
 prog:
     | stmts = stmt* EOF {stmts};
