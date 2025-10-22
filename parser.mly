@@ -37,6 +37,8 @@
 // types
 %token INT BOOL STRING BYTE VOID RECORD
 
+%nonassoc ELSE
+%nonassoc IF
 
 %nonassoc LT LE GT GE EQ NEQ
 
@@ -106,17 +108,16 @@ conditionalbody:
     | body = stmt {body}
 
 elseopt:
-    |  {None}
-    | ELSE body = conditionalbody {Some body} 
+    | ELSE body = conditionalbody {Some body}
 
 forinit:
-    |   {None}
     | exp = expr { Some (FIExpr exp)}
     | db = declblock {Some (FIDecl (DeclBlock {declarations = db; loc = make_location ($startpos, $endpos)}))}
+    |   {None}
 
 forcondorupdate:
-    |   {None}
     | exp = expr {Some exp}
+    |   {None}
 
 singledecl:
     | id = IDENT ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
@@ -127,13 +128,19 @@ declblock:
 compoundstmt:
     | stmt = stmt { [stmt]}
     | stmt = stmt ls = compoundstmt { [stmt] @ ls}
-stmt:
-    | VAR decls = declblock { VarDeclStm (DeclBlock {declarations = decls; loc = make_location ($startpos, $endpos)}) }
-    | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = make_location ($startpos, $endpos)}} 
-    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = elseopt { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = make_location ($startpos, $endpos)}}
-    | WHILE cexp = conditionalexpr bstmt = conditionalbody {WhileStm {cond = cexp; body = bstmt; loc = make_location ($startpos, $endpos)} }
+ifstmt:   
+    | IF cexp = conditionalexpr tcb = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = None; loc = make_location ($startpos, $endpos)}}
+    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = elseopt %prec IF { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = make_location ($startpos, $endpos)}}
+forstmt:
     | FOR LPAREN forinit = forinit SEMICOLON forcond = forcondorupdate SEMICOLON forupdate = forcondorupdate RPAREN bod = conditionalbody 
         { ForStm {init = forinit; cond = forcond; update = forupdate; body = bod; loc = make_location ($startpos, $endpos)}}
+
+stmt:
+    | VAR decls = declblock { VarDeclStm (DeclBlock {declarations = decls; loc = make_location ($startpos, $endpos)}) }
+    | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = make_location ($startpos, $endpos)}}
+    | ifstmt = ifstmt { ifstmt }
+    | WHILE cexp = conditionalexpr bstmt = conditionalbody {WhileStm {cond = cexp; body = bstmt; loc = make_location ($startpos, $endpos)} }
+    | fstmt = forstmt { fstmt }
     | BREAK SEMICOLON { BreakStm {loc = make_location ($startpos, $endpos)} }
     | CONTINUE SEMICOLON { ContinueStm {loc = make_location ($startpos, $endpos)} }
     | RETURN exp = expr { ReturnStm {ret = exp; loc = make_location ($startpos, $endpos)} }
