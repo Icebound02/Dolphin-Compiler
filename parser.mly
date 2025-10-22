@@ -98,6 +98,13 @@ typ:
     | BOOL { Bool {loc = $startpos}}
     | INT { Int {loc = $startpos}}
 
+conditionalbody:
+    | LBRACKET body = stmt RBRACKET {body}
+
+else:
+    |  {None}
+    | ELSE body = conditionalbody {conditionalbody} 
+
 singledecl:
     | id = IDENT ASSIGN exp = expr { Declaration {name = id; tp = None; body = exp; loc = $startpos} }
     | id = IDENT COLON typ = typ ASSIGN exp = expr { Declaration {name = id; tp = Some typ; body = exp; loc = $startpos} }
@@ -110,7 +117,8 @@ compoundstmt:
 stmt:
     | VAR decls = declblock { VarDeclStm (DeclBlock {declarations = decls; loc = $startpos}) }
     | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = $startpos}} 
-    | WHILE LPAREN cexp = expr RPAREN LBRACKET bstmt = stmt RBRACKET {WhileStm {cond = cexpr; body = bstmt; loc = $startpos} }
+    | IF LPAREN cexp = expr RPAREN tcb = conditionalbody elseoption = else { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = $startpos}}
+    | WHILE LPAREN cexp = expr RPAREN bstmt = conditionalbody {WhileStm {cond = cexpr; body = bstmt; loc = $startpos} }
     | BREAK SEMICOLON { BreakStm {loc = $startpos} }
     | CONTINUE SEMICOLON { ContinueStm {loc = $startpos} }
     | cmpstmt = compoundstmt { CompoundStm {stms = cmpstmt; loc = $startpos} }
