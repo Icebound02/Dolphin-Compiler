@@ -102,20 +102,20 @@ conditionalexpr:
     | LPAREN exp = expr RPAREN {exp}
 
 conditionalbody:
-    | LBRACKET body = stmt RBRACKET {body}
+    | body = stmt {body}
 
-else:
+elseopt:
     |  {None}
-    | ELSE body = conditionalbody {conditionalbody} 
+    | ELSE body = conditionalbody {Some conditionalbody} 
 
 forinit:
     |   {None}
-    | exp = expr {exp}
-    | db = declblock {db}
+    | exp = expr { Some exp}
+    | db = declblock {Some db}
 
 forcondorupdate:
     |   {None}
-    | exp = expr {exp}
+    | exp = expr {Some exp}
 
 singledecl:
     | id = IDENT ASSIGN exp = expr { Declaration {name = id; tp = None; body = exp; loc = $startpos} }
@@ -129,13 +129,13 @@ compoundstmt:
 stmt:
     | VAR decls = declblock { VarDeclStm (DeclBlock {declarations = decls; loc = $startpos}) }
     | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = $startpos}} 
-    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = else { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = $startpos}}
+    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = elseopt { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = $startpos}}
     | WHILE cexp = conditionalexpr bstmt = conditionalbody {WhileStm {cond = cexpr; body = bstmt; loc = $startpos} }
     | FOR LPAREN forinit = forinit SEMICOLON forcond = forcondorupdate SEMICOLON forupdate = forcondorupdate RPAREN bod = conditionalbody 
         { ForStm {init = forinit; cond = forcond; update = forupdate; body = bod; loc = $startpos}}
     | BREAK SEMICOLON { BreakStm {loc = $startpos} }
     | CONTINUE SEMICOLON { ContinueStm {loc = $startpos} }
-    | cmpstmt = compoundstmt { CompoundStm {stms = cmpstmt; loc = $startpos} }
     | RETURN exp = expr { ReturnStm {ret = exp; loc = $startpos} }
+    | LBRACKET cmpstmt = compoundstmt RBRACKET { CompoundStm {stms = cmpstmt; loc = $startpos} }
 prog:
     | stmts = stmt* EOF {stmts};
