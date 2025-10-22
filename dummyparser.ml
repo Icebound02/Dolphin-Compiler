@@ -16,7 +16,7 @@ let parse_with_error lexbuf =
     exit (-1)
 
 
-let rec parse_and_print lexbuf =
+let parse_and_print lexbuf =
   match parse_with_error lexbuf with
   | Some value ->
     PrintBox_text.output stdout (Pretty.program_to_tree value)
