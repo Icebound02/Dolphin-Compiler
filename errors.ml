@@ -19,32 +19,41 @@ type error =
 (* Useful for printing errors *)
 let error_to_string err =
   match err with
-  | TypeMismatch {expected; actual; _} -> 
-      Printf.sprintf "Type mismatch: expected %s but found %s." 
-        (TPretty.rettyp_to_string expected) (TPretty.rettyp_to_string actual)
-  | IncorrectParamLength {expected; actual; _} -> 
-    Printf.sprintf "Incorrect Param List Length: expected %s but found %s." 
-        (string_of_int expected) (string_of_int actual)
+  | TypeMismatch {expected; actual; loc} -> 
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+      Printf.sprintf "Type mismatch: expected %s but found %s. \n %s" 
+        (TPretty.rettyp_to_string expected) (TPretty.rettyp_to_string actual) locstr
+  | IncorrectParamLength {expected; actual; loc} -> 
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Incorrect Param List Length: expected %s but found %s. \n %s" 
+        (string_of_int expected) (string_of_int actual) locstr
   | ExpectedFunctionIdentifier {name; loc; _} ->
-    Printf.sprintf "Expected a function identifier but found a variable identifier: %s." 
-        (name)
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Expected a function identifier but found a variable identifier: %s. \n %s" 
+        (name) locstr
   | IdentifierDoesNotExist {name; loc; _} ->
-    Printf.sprintf "Identifier \"%s\" is not declared" 
-        (name)
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Identifier \"%s\" is not declared. \n %s" 
+        (name) locstr
   | DeclCantBeVoid {name; loc} ->
-    Printf.sprintf "Declaration \"%s\" cannot be of type void" 
-        (name)
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Declaration \"%s\" cannot be of type void. \n %s" 
+        (name) locstr
   | MissingReturnStatement ->
     Printf.sprintf "Program is missing a return statement"
   | ComparingIncompatibleTypes {left; right; loc; _} ->
-    Printf.sprintf "Expressions of incompatible types compared: %s and %s." 
-        (TPretty.rettyp_to_string left) (TPretty.rettyp_to_string right)
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Expressions of incompatible types compared: %s and %s. \n %s" 
+        (TPretty.rettyp_to_string left) (TPretty.rettyp_to_string right) locstr
   | InvalidExpressionStmt {loc; _} -> 
-    Printf.sprintf "Invalid Expression statement. Only assignments and function calls are accepted."
-  | BreakOutsideLoop {loc; _} -> 
-    Printf.sprintf "Break encountered outside any loop."
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Invalid Expression statement. Only assignments and function calls are accepted.\n %s" locstr
+  | BreakOutsideLoop {loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Break encountered outside any loop.\n%s" locstr
   | ContinueOutsideLoop {loc; _} -> 
-    Printf.sprintf "Continue encountered outside any loop"
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Continue encountered outside any loop.\n%s" locstr
     
 
     
