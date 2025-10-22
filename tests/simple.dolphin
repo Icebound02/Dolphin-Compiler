@@ -1,0 +1,22 @@
+if(cond) 
+{return true;}
+else hello();
+
+// optional
+if(cond)
+return true;
+
+
+for (var x = 1; x < 1; x = x + 1) continue;
+for (; x < 1; x = x + 1) continue;
+for (;; x = x + 1) continue;
+for (;;) continue;
+
+for(;;) return 15 + 5 + 2 + 3;
+for(; i < 10;) continue;
+for(var i : int = 12; i > 10;) break;
+
+{if (n > 0) {r = 10; return 1; } else continue; {} }
+
+var x = 5;
+return 5;

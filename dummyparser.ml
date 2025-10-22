@@ -1,55 +1,38 @@
-open Parser
-let _ = 
-  let buffer = Lexing.from_channel stdin in
-  let rec printParsing () = 
-    let lexres = Lexer.token buffer in 
-    match lexres with  
-    | EOF -> Printf.printf "Found EOF\n"
-    | LPAREN -> Printf.printf "Found LPAREN\n"; printParsing ()
-    | RPAREN -> Printf.printf "Found RPAREN\n"; printParsing ()
-    | INT_LIT i -> Printf.printf "Found INT_LIT: %Ld\n" i; printParsing ()
-    | IDENT i -> Printf.printf "Found IDENT: %s\n" i; printParsing ()
-    | TRUE -> Printf.printf "Found TRUE\n"; printParsing ()
-    | FALSE -> Printf.printf "Found FALSE\n"; printParsing ()
-    | NIL -> Printf.printf "Found NIL\n"; printParsing ()
-    | VAR -> Printf.printf "Found VAR\n"; printParsing ()
-    | IF -> Printf.printf "Found IF\n"; printParsing ()
-    | ELSE -> Printf.printf "Found ELSE\n"; printParsing ()
-    | WHILE -> Printf.printf "Found WHILE\n"; printParsing ()
-    | FOR -> Printf.printf "Found FOR\n"; printParsing ()
-    | BREAK -> Printf.printf "Found BREAK\n"; printParsing ()
-    | CONTINUE -> Printf.printf "Found CONTINUE\n"; printParsing ()
-    | RETURN -> Printf.printf "Found RETURN\n"; printParsing ()
-    | INT -> Printf.printf "Found INT\n"; printParsing ()
-    | BYTE -> Printf.printf "Found BYTE\n"; printParsing ()
-    | BOOL -> Printf.printf "Found BOOL\n"; printParsing ()
-    | STRING -> Printf.printf "Found STRING\n"; printParsing ()
-    | VOID -> Printf.printf "Found VOID\n"; printParsing ()
-    | RECORD -> Printf.printf "Found RECORD\n"; printParsing ()
-    | NEW -> Printf.printf "Found NEW\n"; printParsing ()
-    | LENGTHOF -> Printf.printf "Found LENGTHOF\n"; printParsing ()
-    | PLUS -> Printf.printf "Found PLUS\n"; printParsing ()
-    | MINUS -> Printf.printf "Found MINUS\n"; printParsing ()
-    | DIV -> Printf.printf "Found DIV\n"; printParsing ()
-    | MUL -> Printf.printf "Found MUL\n"; printParsing ()
-    | REM -> Printf.printf "Found REM\n"; printParsing ()
-    | LT -> Printf.printf "Found LT\n"; printParsing ()
-    | GT -> Printf.printf "Found GT\n"; printParsing ()
-    | GE -> Printf.printf "Found GE\n"; printParsing ()
-    | LE -> Printf.printf "Found LE\n"; printParsing ()
-    | EQ -> Printf.printf "Found EQ\n"; printParsing ()
-    | NEQ -> Printf.printf "Found NEQ\n"; printParsing ()
-    | LOR -> Printf.printf "Found LOR\n"; printParsing ()
-    | LAND -> Printf.printf "Found LAND\n"; printParsing ()
-    | LNOT -> Printf.printf "Found LNOT\n"; printParsing ()
-    | DOT -> Printf.printf "Found DOT\n"; printParsing ()
-    | COMMA -> Printf.printf "Found COMMA\n"; printParsing ()
-    | SEMICOLON -> Printf.printf "Found SEMICOLON\n"; printParsing ()
-    | COLON -> Printf.printf "Found COLON\n"; printParsing ()
-    | LBRACKET -> Printf.printf "Found LBRACKET\n"; printParsing ()
-    | RBRACKET -> Printf.printf "Found RBRACKET\n"; printParsing ()
-    | LBRACE -> Printf.printf "Found LBRACE\n"; printParsing ()
-    | RBRACE -> Printf.printf "Found RBRACE\n"; printParsing ()
-    | ASSIGN -> Printf.printf "Found ASSIGN\n"; printParsing ()
-  in printParsing () 
-  
+open Lexer
+open Lexing
+
+let print_position outx lexbuf =
+  let pos = lexbuf.lex_curr_p in
+  Printf.fprintf outx "%s:%d:%d" pos.pos_fname
+    pos.pos_lnum (pos.pos_cnum - pos.pos_bol + 1)
+
+let parse_with_error lexbuf =
+  try Parser.prog Lexer.token lexbuf with
+  | Err msg ->
+    Printf.fprintf stderr "%a: %s\n" print_position lexbuf msg;
+    None
+  | Parser.Error ->
+    Printf.fprintf stderr "%a: syntax error\n" print_position lexbuf;
+    exit (-1)
+
+
+let rec parse_and_print lexbuf =
+  match parse_with_error lexbuf with
+  | Some value ->
+    PrintBox_text.output stdout (Pretty.program_to_tree value)
+    (*parse_and_print lexbuf*)
+  | None -> ()
+
+let loop filename () =
+  let ic = open_in filename in
+  let lexbuf = Lexing.from_channel ic in
+  lexbuf.lex_curr_p <- { lexbuf.lex_curr_p with pos_fname = filename };
+  parse_and_print lexbuf;
+  close_in ic
+
+let () =
+  if Array.length Sys.argv < 2 then
+    Printf.eprintf "Usage: %s <filename>\n" Sys.argv.(0)
+  else
+    let filename = Sys.argv.(1) in
+    loop filename ()

@@ -3,7 +3,7 @@
   open Location
 %}
 
-%start <Ast.program> prog
+%start <Ast.program option> prog
 // end of file
 %token EOF
 // integer literals
@@ -37,8 +37,10 @@
 // types
 %token INT BOOL STRING BYTE VOID RECORD
 
-%nonassoc ELSE
 %nonassoc IF
+%nonassoc ELSE
+
+%right ASSIGN
 
 %left PLUS MINUS
 %left MUL DIV REM
@@ -48,7 +50,7 @@
 
 %nonassoc LT LE GT GE EQ NEQ
 
-%right ASSIGN
+
 %%
 
 
@@ -82,20 +84,27 @@ unop:
 args: 
     | exp = expr { [exp] }
     | exp = expr COMMA ls = args { [exp] @ ls }
+    |       { [] }
 
+fcall:
+    | name = IDENT LPAREN args = args RPAREN {Call {fname = Ident {name = name; loc = make_location ($startpos, $endpos)}; args = args; loc = make_location ($startpos, $endpos)}}
+assignment:
+    | lvl = lval ASSIGN rhs = expr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
 
 expr: 
     | i = INT_LIT { Integer {int = i; loc = make_location ($startpos, $endpos)}}
     | b = bool { Boolean {bool = b; loc = make_location ($startpos, $endpos)}}
+    | LPAREN exp = expr RPAREN { exp }
     | left = expr op = op right = expr {BinOp {left = left; op = op; right = right; loc = make_location ($startpos, $endpos)}}
     | unop = unop exp = expr %prec NEG {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
     | lval = lval {Lval lval}
-    | lvl = lval ASSIGN rhs = expr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
-    | name = IDENT LPAREN args = args RPAREN {Call {fname = Ident {name = name; loc = make_location ($startpos, $endpos)}; args = args; loc = make_location ($startpos, $endpos)}}
+    | a = assignment { a }
+    | fc = fcall { fc }
 
 exprstmt:
-    | exp = expr { Some exp }
-    |   { None }
+    | exp = fcall { Some exp }
+    | exp = assignment { Some exp }
+    | { None }
 
 typ:
     | BOOL { Bool {loc = make_location ($startpos, $endpos)}}
@@ -107,23 +116,24 @@ conditionalexpr:
 conditionalbody:
     | body = stmt {body}
 
-%inline elseopt:
-    | ELSE body = conditionalbody {Some body}
-    |       { None }
-
 
 
 singledecl:
     | id = IDENT ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
     | id = IDENT COLON typ = typ ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = Some typ; body = exp; loc = make_location ($startpos, $endpos)} }
 declblock:
-    | sdecl = singledecl SEMICOLON { [sdecl] }
+    | sdecl = singledecl { [sdecl] }
     | sdecl = singledecl COMMA ls = declblock { [sdecl] @ ls } 
+
 compoundstmt:
-    | stmt = stmt { [stmt]}
-    | stmt = stmt ls = compoundstmt { [stmt] @ ls}
-ifstmt:   
-    | IF cexp = conditionalexpr tcb = conditionalbody elseoption = elseopt { IfThenElseStm {cond = cexp; thbr = tcb; elbro = elseoption; loc = make_location ($startpos, $endpos)}}
+    | stmt = compoundstmtlist { stmt }
+    |               { [] }
+compoundstmtlist:
+    | stmt = stmt { [stmt] }
+    | stmt = stmt ls = compoundstmtlist { [stmt] @ ls}
+%inline ifstmt:
+    | IF cexp = conditionalexpr tcb = conditionalbody ELSE elseoption = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = Some elseoption; loc = make_location ($startpos, $endpos)}}
+    | IF cexp = conditionalexpr tcb = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = None; loc = make_location ($startpos, $endpos)}}
 forinit:
     | exp = expr { Some (FIExpr exp)}
     | VAR db = declblock {Some (FIDecl (DeclBlock {declarations = db; loc = make_location ($startpos, $endpos)}))}
@@ -137,7 +147,7 @@ forstmt:
         { ForStm {init = forinit; cond = forcond; update = forupdate; body = bod; loc = make_location ($startpos, $endpos)}}
 
 stmt:
-    | VAR decls = declblock { VarDeclStm (DeclBlock {declarations = decls; loc = make_location ($startpos, $endpos)}) }
+    | VAR decls = declblock SEMICOLON { VarDeclStm (DeclBlock {declarations = decls; loc = make_location ($startpos, $endpos)}) }
     | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = make_location ($startpos, $endpos)}}
     | ifstmt = ifstmt { ifstmt }
     | WHILE cexp = conditionalexpr bstmt = conditionalbody {WhileStm {cond = cexp; body = bstmt; loc = make_location ($startpos, $endpos)} }
@@ -147,4 +157,4 @@ stmt:
     | RETURN exp = expr SEMICOLON { ReturnStm {ret = exp; loc = make_location ($startpos, $endpos)} }
     | LBRACKET cmpstmt = compoundstmt RBRACKET { CompoundStm {stms = cmpstmt; loc = make_location ($startpos, $endpos)} }
 prog:
-    | stmts = stmt* EOF {stmts};
+    | stmts = stmt* EOF {Some stmts};
