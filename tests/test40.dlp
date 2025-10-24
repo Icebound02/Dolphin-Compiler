@@ -1,0 +1,2 @@
+// Invalid unary operator
+var negx = x-;
