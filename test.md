@@ -292,7 +292,7 @@ return 0;
 *)
 
 (* --- Test 26 (TypeMismatch) ---
-for (var i = 5; i += 1; i += 1) {
+for (var i = 5; i = i + 1; i = i + 1) {
     var x = 5;
     if (x == 3) {
         break;

@@ -1,0 +1,46 @@
+var loop = 10;
+var x = 0;
+for (var i = 1; i <= loop; i = i + 1){
+    x = x + i;
+}
+
+for (;;x = x - 1){
+    if (x == 10) {
+        break;
+    }
+    else {
+        continue;
+    }
+}
+var y = 0;
+for (;;) {
+    x = x + 1;
+    if (x > 20) {
+        break;
+    }
+    else {
+        y = y + 1;
+        print_integer(y);
+        continue;
+    }
+}
+for (var z = 20;;) {
+    print_integer(z);
+    break;
+}
+for (;y < 30;){
+    y = y + 1;
+}
+for (var f = true; f == true;) {
+    for (var j = 0, k = 10; j < k; j = j + 1){
+        if (j == 5) {
+            print_integer(j);
+            f = false;
+            continue;
+        }
+    }
+}
+print_integer(y);
+
+var k : int = 69, z = 420, h = k + z;
+return x + h;

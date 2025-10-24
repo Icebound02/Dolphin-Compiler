@@ -41,14 +41,14 @@
 %nonassoc ELSE
 
 %right ASSIGN
+%left LOR
+%left LAND
+%nonassoc LT LE GT GE EQ NEQ
 
 %left PLUS MINUS
 %left MUL DIV REM
 %nonassoc NEG LNOT 
-%left LOR
-%left LAND
 
-%nonassoc LT LE GT GE EQ NEQ
 
 
 %%

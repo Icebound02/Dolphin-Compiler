@@ -1,0 +1,25 @@
+var res = 0;
+while (true) {
+    var sum = 0;
+    for (;;) {
+        var x = 5;
+        while (x != 0) {
+            x = x - 1;
+        }
+        break;
+    }
+    var loop_amount = 10;
+    for (var i = 1; i <= loop_amount; i = i + 1) {
+        for (var j : int = 0; j < loop_amount; j = j + 1) {
+            if (i == 5) {
+                continue;
+            }
+            sum = sum + i + j;
+            print_integer(sum);
+        }
+    }
+    res = sum;
+    break;
+}
+var x = 120;
+return res;
