@@ -176,4 +176,4 @@ fundecl:
     | rt = rettyp fname = IDENT LPAREN p = params RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {rettyp = rt; funname = fname; params = p; body = body; loc = make_location ($startpos, $endpos)}}
 
 prog:
-    | stmts = stmt* EOF {Some stmts};
+    | progfrag = fundecl* EOF {Some progfrag};
