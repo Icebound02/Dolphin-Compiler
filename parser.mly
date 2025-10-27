@@ -58,6 +58,14 @@ bool:
     | TRUE {true}
     | FALSE {false}
 
+typ:
+    | INT {Int {loc = make_location ($startpos, $endpos)}}
+    | BOOL {Bool {loc = make_location ($startpos, $endpos)}}
+
+rettyp:
+    | VOID {Void {loc = make_location ($startpos, $endpos)}}
+    | typ
+
 %inline op: 
     | PLUS {Plus {loc = make_location ($startpos, $endpos)}}
     | MINUS {Minus {loc = make_location ($startpos, $endpos)}}
