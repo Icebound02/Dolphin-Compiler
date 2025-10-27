@@ -164,5 +164,16 @@ stmt:
     | CONTINUE SEMICOLON { ContinueStm {loc = make_location ($startpos, $endpos)} }
     | RETURN exp = expr SEMICOLON { ReturnStm {ret = exp; loc = make_location ($startpos, $endpos)} }
     | LBRACKET cmpstmt = compoundstmt RBRACKET { CompoundStm {stms = cmpstmt; loc = make_location ($startpos, $endpos)} }
+
+singleparam:
+    |  argname = IDENT COLON ty = typ {[(argname, ty)]}
+
+params:
+    | sparam = singleparam { [sparam] }
+    | sparam = singleparam COMMA ls = params { [sparam] @ ls }
+
+fundecl:
+    | rt = rettyp fname = IDENT LPAREN p = params RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {rettyp = rt; funname = fname; params = p; body = body; loc = make_location ($startpos, $endpos)}}
+
 prog:
     | stmts = stmt* EOF {Some stmts};
