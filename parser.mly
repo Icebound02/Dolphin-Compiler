@@ -90,8 +90,8 @@ unop:
     | i = IDENT {Var (Ident {name = i; loc = make_location ($startpos, $endpos)})}
 
 args: 
-    | exp = expr { [exp] }
-    | exp = expr COMMA ls = args { [exp] @ ls }
+    | exp = restexpr { [exp] }
+    | exp = restexpr COMMA ls = args { [exp] @ ls }
     |       { [] }
 
 fcall:
@@ -99,7 +99,7 @@ fcall:
 assignment:
     | lvl = lval ASSIGN rhs = expr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
 
-expr: 
+restexpr: 
     | i = INT_LIT { Integer {int = i; loc = make_location ($startpos, $endpos)}}
     | b = bool { Boolean {bool = b; loc = make_location ($startpos, $endpos)}}
     | LPAREN exp = expr RPAREN { exp }
@@ -108,6 +108,10 @@ expr:
     | lval = lval {Lval lval}
     | a = assignment { a }
     | fc = fcall { fc }
+
+expr:
+    | exp1 = expr COMMA exp2 = expr {CommaExpr {left = exp1; right = exp2; loc = make_location ($startpos, $endpos)}}
+    | exp = restexpr {exp}
 
 exprstmt:
     | exp = fcall { Some exp }
