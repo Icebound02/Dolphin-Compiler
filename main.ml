@@ -51,6 +51,7 @@ let outfile =
   Arg.(value & opt string "-" & info ["o"; "output-file"] ~doc ~docv:"FILE")
 
 
+
 (* --- Helper function to handle exceptions --- *)
 let check f x =
   try f x with
@@ -70,7 +71,7 @@ let make_sure_exactly_one_file_provided files =
 (* Run the external serializer. *)
 let run_serialize phase filepath =
 
-  (* Create a temporary file that will contain the serialized AST. *)
+  (* Create a temporary file *)
   let filename = Filename.basename filepath in
   let (tmp_json, tmp_json_out_channel) = check Filename.open_temp_file filename "" in
   (* Clean up the file after we're done *)
@@ -103,17 +104,18 @@ let llvm_to_out llvm_prog filepath =
 
 (* Execute the compiler from a serialized AST. *)
 let compile_from_json serialized_ast output_filepath =
-    (* `serialized_ast` needs to be deserialized, which returns an AST *)
-    let prog_ast = Deserializer.program_of_yojson serialized_ast in
-    (* ----- /!!\ The compiler function `compile_prog_from_ast` is executed here. /!!\ ----- *)
-    let llvm_prog_opt = Compiler.compile_prog_from_ast prog_ast in
-    match llvm_prog_opt with
-    | None ->
-      (* The compiler did not go through. *)
-      exit 1
-    | Some llvm_prog ->
-      (* Outputs the generated LLVM program in `output_filepath`. *)
-      llvm_to_out llvm_prog output_filepath; exit 0
+  (* `serialized_ast` needs to be deserialized, which returns an AST *)
+  let prog_ast = Deserializer.program_of_yojson serialized_ast in
+  (* ----- /!!\ The compiler function `compile_prog_from_ast` is executed here. /!!\ ----- *)
+  let llvm_prog_opt = Compiler.compile_prog_from_ast prog_ast in
+  match llvm_prog_opt with
+  | None ->
+    (* The compiler did not go through. *)
+    exit 1
+  | Some llvm_prog ->
+    (* Outputs the generated LLVM program in `output_filepath`. *)
+    llvm_to_out llvm_prog output_filepath; exit 0
+    (* Outputs the generated LLVM program in `output_filepath`. *)
 
 (* Execution with the `--from-ast`. It expects a path to a serialized_ast  *)
 let run_from_ast filepaths output_filepath =
@@ -122,6 +124,21 @@ let run_from_ast filepaths output_filepath =
   let filepath = List.hd filepaths in
   (* Execute the compiler from the serialized AST. *)
   compile_from_json (Yojson.Safe.from_file filepath) output_filepath
+
+(* Execution of the `normal` mode. It expects a path to a Dolphin source. *)
+let run_full_compiler filepaths output_filepath =
+  (* Get the Dolphin source file from the path given in argument of the CLI *)
+  make_sure_exactly_one_file_provided filepaths ;
+  let filepath = List.hd filepaths in
+  (* ----- /!!\ The compiler function `compile_prog_from_filename` is executed here. /!!\ ----- *)
+  let llvm_prog_opt = Compiler.compile_prog_from_filename filepath in
+  match llvm_prog_opt with
+  | None ->
+    (* The compiler did not go through. *)
+    exit 1
+  | Some llvm_prog ->
+    (* Outputs the generated LLVM program in `output_filepath`. *)
+    llvm_to_out llvm_prog output_filepath; exit 0
 
 (* Execution of the `rescue` mode, which uses the serializer to create a serialized AST *)
 (* from the input source file. *)
@@ -143,8 +160,11 @@ let run_rescue_mode phase filepaths output_filepath =
 let run_compile from_ast phase filepaths output_filepath =
   if from_ast
   then run_from_ast filepaths output_filepath
-  else run_rescue_mode phase filepaths output_filepath
-
+  else
+    (if phase < 3
+     then run_rescue_mode phase filepaths output_filepath
+     else run_full_compiler filepaths output_filepath
+    )
 
 (* --- Parsing of the CLI commands with Cmdliner  --- *)
 
@@ -196,6 +216,7 @@ let cmds = [
     cmd_rescue_mode (* Rescue mode: Compiles from a Dolphin source file, but uses the external *)
                     (* serializer to parse the source file. *)
 ]
+
 
 (* Boilerplate for Cmdliner: parse the CLI with the possible commands described in `cmds` *)
 let main () = exit (Cmdliner.Cmd.eval (Cmdliner.Cmd.group ~default:default_cmd default_info cmds))

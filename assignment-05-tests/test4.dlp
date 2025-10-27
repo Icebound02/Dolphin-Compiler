@@ -1,0 +1,3 @@
+var x = false;
+print_integer(x);
+return 8;

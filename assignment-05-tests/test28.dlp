@@ -1,0 +1,12 @@
+var x : int = 5, y : bool = true, z : int = 25;
+y = x == z;
+var yres = 0;
+if (y) {
+    yres = 1;
+}
+print_integer(yres);
+var one : int = 1, two = 2, three = 3;
+
+var mul : int = one * two * three;
+
+return mul;

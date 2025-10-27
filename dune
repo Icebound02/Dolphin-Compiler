@@ -4,6 +4,13 @@
  (preprocess (pps ppx_yojson_conv))
  (libraries yojson printbox printbox-text cmdliner))
 
+ (ocamllex lexer)
+
 (env
  (dev
   (flags (:standard -warn-error -A))))
+
+ (menhir
+      (modules parser)
+      (flags --dump)
+ )
