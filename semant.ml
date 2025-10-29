@@ -124,7 +124,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                         env.errors := !(env.errors) @ [Errors.IdentifierDoesNotExist {name = i.name; loc}] ;
                         TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                 )
-
+  | _ -> raise Unimplemented
 
 
   and infertype_lval env lvl : (TAst.lval * TAst.rettyp) =
@@ -217,9 +217,9 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
   | CompoundStm{stms = stmtls; _} -> 
     let tls = typecheck_statement_seq env stmtls in 
     env, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
-  | ReturnStm {ret = exp; _} -> 
+  | ReturnStm {ret = exp; _} -> raise Unimplemented(*
     let texp = typecheck_expr env exp (RetTyp Int) in 
-    env, ReturnStm {ret = texp}
+    env, ReturnStm {ret = texp} *)
   | WhileStm {cond = exp; body = stm; _} -> 
     let texp = typecheck_expr env exp (RetTyp Bool) in
     let while_env = {env with is_inside_fororwhile = true} in
@@ -284,22 +284,24 @@ let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) lis
   let typed_params = List.fold_left 
   (
     fun (varenv, acc) param ->
-      let paramname = 
+      let name, loc = 
         (
           match (fst param) with
-          | Ast.Ident {name; _} -> Symbol.symbol name
+          | Ast.Ident {name; loc} -> name, loc
         ) in
+      let paramname = Symbol.symbol name in
       (*Check if the param name exists*)
       let lookupenv = Env.lookup_var_fun varenv paramname in
+      let _ =
       (
         match lookupenv with
         | Some _->
-          env.errors := !(env.errors) @ [Errors.DuplicateArgumentName {name = paramname; loc} ] ;
+          env.errors := !(env.errors) @ [Errors.DuplicateArgumentName {name = name; loc} ] ;
           env
         | None ->
           env
-      );
-      let upvarenv = Env.insert_local_decl varenv paramname TAst.Void in
+      ) in
+      let upvarenv = Env.insert_local_decl varenv paramname (typecheck_typ (snd param)) in
        upvarenv, acc @ [(typecheck_param param)]
   )
     (initvarenv,[]) params in
@@ -318,9 +320,9 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
         let typed_params = typecheck_params env params in
         let funtype = TAst.FunTyp {ret = typecheck_rettyp ret; params = typed_params} in
         Env.insert_local_func env funsym funtype
-      | Some f ->
+      | Some _ ->
         (* Add error to indicate that the function name already exists *)
-        env.errors := !(env.errors) @ [Errors.DuplicateFunctionName {name = funname.name; loc} ] ;
+        env.errors := !(env.errors) @ [Errors.DuplicateFunctionName {name = name; loc} ] ;
         env
     ) in
     upenv
@@ -334,20 +336,20 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions in
 
   (* Loop through all functions and check validity*)
   let funenv = List.fold_left (fun env func -> check_func_validity func env) initial_environment prg in
-  let lookformain = Env.lookupenv funenv (Symbol.symbol "main") in 
+  let lookformain = Env.lookup_var_fun funenv (Symbol.symbol "main") in 
   let _ = (
     match lookformain with
   | None -> funenv.errors := !(funenv.errors) @ [Errors.NoMainFunction]
   | Some main -> 
     (
       match main with
-      | Fun {ret; params} ->
-         if ret <> Ast.Int then funenv.errors := !(funenv.errors) @ [Errors.MainNotReturnInt] ;
-         if params <> [] then funenv.errors := !(funenv.errors) @ [Errors.MainHasArguements] 
+      | Fun (FunTyp {ret; params}) ->
+         if ret <> (TAst.RetTyp (TAst.Int)) then funenv.errors := !(funenv.errors) @ [Errors.MainNotReturnInt] ;
+         if params <> [] then funenv.errors := !(funenv.errors) @ [Errors.MainHasArguments] 
       | Var _ -> failwith ("Should never happen")
     )
   ) in
-  let tprog =
+  (*let tprog =
   (
     match List.rev prg with
     | ReturnStm _ :: _ -> 
@@ -357,13 +359,13 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions in
       initial_environment.errors := !(initial_environment.errors) @ [Errors.MissingReturnStatement ] ;
       let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
   ) in
-  let errorls = !(initial_environment.errors) in
+*)  let errorls = !(initial_environment.errors) in
   if List.length errorls <> 0 
     then
       let _ = List.map (fun err -> print_endline (Errors.error_to_string err)) errorls in
       None
     else
-      Some tprog 
+      raise Unimplemented
    
   
 

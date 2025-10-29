@@ -17,8 +17,8 @@ type error =
 | DuplicateFunctionName of {name : string; loc : Location.location}
 | DuplicateArgumentName of {name : string; loc : Location.location}
 | NoMainFunction
-| MainNotReturnInt of {loc : Location.location}
-| MainHasArguements
+| MainNotReturnInt
+| MainHasArguments
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -66,12 +66,11 @@ let error_to_string err =
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Argument name '%s' already exists in function \n%s" name locstr
   | NoMainFunction -> 
-    Printf.sprintf "There is no main function"
-  | MainNotReturnInt {loc}-> 
-    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
-    Printf.sprintf "Main function does not return an int \n%s" locstr
-  | MainHasArguements -> 
-     Printf.sprintf "Main function cannot have any arguements"
+    Printf.sprintf "There is no main function."
+  | MainNotReturnInt -> 
+    Printf.sprintf "Main function does not return an int." 
+  | MainHasArguments -> 
+     Printf.sprintf "Main function cannot have any arguments."
     
 
     
