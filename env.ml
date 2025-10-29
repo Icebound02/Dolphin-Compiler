@@ -13,7 +13,9 @@ type varOrFun =
 
 type environment = { vars_and_funs : varOrFun Sym.Table.t
                    ; errors : Errors.error list ref
-                   ; is_inside_fororwhile : bool}
+                   ; is_inside_fororwhile : bool
+                   ; all_paths_has_return : bool
+                   ; function_ret_type : TAst.rettyp}
 
 
 (* create an initial environment with the given functions defined *)
@@ -22,7 +24,7 @@ let make_env function_types =
       let env =
         List.fold_left (fun env (fsym, ftp)
           -> Sym.Table.add fsym (Fun ftp) env) emp function_types
-      in {vars_and_funs = env; errors = ref []; is_inside_fororwhile = false}
+      in {vars_and_funs = env; errors = ref []; is_inside_fororwhile = false; all_paths_has_return = false; function_ret_type = TAst.Void}
 
 (* insert a local declaration into the environment *)
 let insert_local_decl env sym typ = 

@@ -205,21 +205,48 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
           env, TAst.ExprStm {expr = None}
     )
   | IfThenElseStm{cond = exp; thbr = thenstmt; elbro = elstmt; _} -> 
-    let tcond = typecheck_expr env exp (RetTyp Bool) in                                                               
-    let telstmto = 
+    (let tcond = typecheck_expr env exp (RetTyp Bool) in  
+    let thenenv, tthenstmt = typecheck_statement env thenstmt in                                                              
+    let upenv, telstmto = 
       (
         match elstmt with                                                            
-          | Some stmt -> let _, tstmt = typecheck_statement env stmt in Some tstmt
-          | None -> None 
+          | Some stmt -> 
+            let elseenv, tstmt = typecheck_statement env stmt in
+            let newenv = 
+              (if (thenenv.all_paths_has_return && elseenv.all_paths_has_return) then
+                {env with all_paths_has_return = true}
+              else 
+                env) in
+            newenv, Some tstmt
+          | None -> env, None 
       ) in 
-      let _, tthenstmt = typecheck_statement env thenstmt in 
-      env, TAst.IfThenElseStm {cond = tcond; thbr = tthenstmt; elbro = telstmto}
+    upenv, TAst.IfThenElseStm {cond = tcond; thbr = tthenstmt; elbro = telstmto})
   | CompoundStm{stms = stmtls; _} -> 
-    let tls = typecheck_statement_seq env stmtls in 
-    env, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
-  | ReturnStm {ret = exp; _} -> raise Unimplemented(*
-    let texp = typecheck_expr env exp (RetTyp Int) in 
-    env, ReturnStm {ret = texp} *)
+    let updated_env, tls = typecheck_statement_seq env stmtls in 
+    let newenv = 
+      (
+        if (updated_env.all_paths_has_return) then
+        {env with all_paths_has_return = true}
+      else
+        env)
+       in
+    newenv, TAst.CompoundStm{stms = tls} (*Dont return the updated env*)
+  | ReturnStm {ret = exp; loc} -> 
+    let typed_ret =
+    (
+      match exp with 
+      | Some e ->
+        let texp = typecheck_expr env e (env.function_ret_type) in 
+        TAst.ReturnStm {ret = (Some texp)} 
+      | None ->
+        if env.function_ret_type <> TAst.Void then
+          (* Error *)
+            env.errors := !(env.errors) @ [Errors.TypeMismatch {expected = env.function_ret_type; actual = TAst.Void; loc = loc}] ;
+        ReturnStm {ret = None} 
+    ) in
+    (* Add returning path to env *)
+    let upenv = {env with all_paths_has_return = true} in
+    upenv, typed_ret
   | WhileStm {cond = exp; body = stm; _} -> 
     let texp = typecheck_expr env exp (RetTyp Bool) in
     let while_env = {env with is_inside_fororwhile = true} in
@@ -263,13 +290,13 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
 
 (* should use typecheck_statement to check the block of statements. *)
 and typecheck_statement_seq env stms = 
-  let _, tstmtls = List.fold_left 
+  let upenv, tstmtls = List.fold_left 
     (
       fun (e, tstmtls) stmt -> 
         let (updatedenv, tstmt) = typecheck_statement e stmt in 
         (updatedenv, tstmtls @ [tstmt])
     ) (env, []) stms in
-   tstmtls
+   upenv, tstmtls
 
 (* Typecheck a single Ast param into a TAst param*)
 let typecheck_param (param : Ast.ident * Ast.typ) : TAst.param =
@@ -328,6 +355,46 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
     upenv
 
 
+let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : TAst.program_fragment =
+  match func with
+    | Ast.FunDecl {ret; funname = Ident {name;_}; params; body; loc} -> 
+      let typed_rettyp = (typecheck_rettyp ret) in
+      (* Update environment with the function parameter variables *)
+      let upenv = List.fold_left 
+      (
+        fun env param ->
+          let paramname = 
+          (
+            match (fst param) with
+            | Ast.Ident {name;_} ->
+              name
+          ) in
+          Env.insert_local_decl env (Symbol.symbol paramname) (typecheck_typ (snd param))
+      ) env params in
+      let retupenv = {upenv with function_ret_type = typed_rettyp} in
+      (* Typecheck the function body using the updated environment *)
+      let finalenv, typed_body = typecheck_statement_seq retupenv body in
+      (* Check that it has a returning path *)
+      if finalenv.all_paths_has_return <> true then
+        finalenv.errors := !(finalenv.errors) @ [Errors.NotAllPathsReturn {name}];
+         (* We can lookup the typedast params in the environment *)
+      let funorvaropt = Env.lookup_var_fun env (Symbol.symbol name) in
+      let typed_funtype = 
+      (
+        match funorvaropt with
+        | Some v -> 
+          (
+            match v with
+            | Fun ft -> ft 
+            | Var _ -> failwith ("Should never happen")
+          )
+        | None -> failwith ("should never happen")
+      ) in
+      let typed_func = TAst.FunDecl {funname = (TAst.Ident {sym = Symbol.symbol name}); funtyp = typed_funtype; body = typed_body} in
+      typed_func
+ 
+
+ (* Return the function *)
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
 let typecheck_prog (prg : Ast.program) = 
@@ -344,11 +411,20 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions in
     (
       match main with
       | Fun (FunTyp {ret; params}) ->
+        (* Ensure that main has return type int*)
          if ret <> (TAst.RetTyp (TAst.Int)) then funenv.errors := !(funenv.errors) @ [Errors.MainNotReturnInt] ;
+         (* Ensure that main has no arguments*)
          if params <> [] then funenv.errors := !(funenv.errors) @ [Errors.MainHasArguments] 
       | Var _ -> failwith ("Should never happen")
     )
   ) in
+  (* Typecheck functions with the function environment *)
+  let typed_prog = List.fold_left 
+  (
+    fun fragments func ->
+      fragments @ [typecheck_function funenv func]
+  ) [], prg
+    in
   (*let tprog =
   (
     match List.rev prg with

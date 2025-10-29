@@ -83,6 +83,10 @@ let for_init_to_tree = function
 | FIDecl db -> PBox.hlist ~bars:false [PBox.line "ForInitDecl: "; declaration_block_to_tree db]
 | FIExpr e -> PBox.hlist ~bars:false [PBox.line "ForInitExpr: "; expr_to_tree e]
 
+
+let retstmt_to_tree = function
+| Some ret -> expr_to_tree ret
+| None -> PBox.empty
 let rec statement_to_tree c =
   match c with
   | VarDeclStm db -> PBox.hlist ~bars:false [PBox.line "DeclStm: "; declaration_block_to_tree db]
@@ -104,7 +108,7 @@ let rec statement_to_tree c =
   | BreakStm -> Pretty.make_keyword_line "BreakStm"
   | ContinueStm -> Pretty.make_keyword_line "ContinueStm" 
   | CompoundStm {stms; _} -> PBox.tree (Pretty.make_info_node_line "CompoundStm") (statement_seq_to_forest stms)
-  | ReturnStm {ret; _} -> PBox.hlist ~bars:false [Pretty.make_keyword_line "ReturnValStm: "; expr_to_tree ret]
+  | ReturnStm {ret; _} -> PBox.hlist ~bars:false [Pretty.make_keyword_line "ReturnValStm: "; retstmt_to_tree ret]
 and statement_seq_to_forest stms = List.map statement_to_tree stms
 
 let program_to_tree prg =

@@ -19,6 +19,7 @@ type error =
 | NoMainFunction
 | MainNotReturnInt
 | MainHasArguments
+| NotAllPathsReturn of {name : string}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -71,6 +72,7 @@ let error_to_string err =
     Printf.sprintf "Main function does not return an int." 
   | MainHasArguments -> 
      Printf.sprintf "Main function cannot have any arguments."
-    
+  | NotAllPathsReturn {name; _} ->
+    Printf.sprintf "Function %s does not always return." name
 
     
