@@ -2,11 +2,17 @@
 
 (* This file is incomplete, see multiple placeholders raising Unimplemented *)
 
+exception Unimplemented
+
 module TAst = TypedAst
 
 let typecheck_typ = function
 | Ast.Int _-> TAst.Int
 | Ast.Bool _-> TAst.Bool
+
+let typecheck_rettyp = function
+| Ast.Void _ -> TAst.Void
+| Ast.RetTyp typ -> TAst.RetTyp (typecheck_typ typ)
 
 let typecheck_binop = function
 | Ast.Plus _-> TAst.Plus
@@ -269,9 +275,63 @@ and typecheck_statement_seq env stms =
 
 let initial_environment = Env.make_env LibraryFunctions.library_functions
 
+(* Typecheck a single Ast param into a TAst param*)
+let typecheck_param (param : Ast.ident * Ast.typ) : TAst.param =
+  match param with
+  | (Ident {name; _}, typ) ->
+    Param {paramname = TAst.Ident {sym = Symbol.symbol name}; typ = typecheck_typ typ}
+
+(* Typecheck a list of params into a typed ast param list *)
+let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) list) : TAst.param list =
+  (* Make a fake parameter environment using our funandvar environment *)
+  let initvarenv = env.make_env [] in
+  let typed_params = List.fold_left 
+  (
+    fun (varenv, acc) param ->
+      let paramname = Symbol.symbol (fst param).name in
+      (*Check if the param name exists*)
+      let lookupenv = Env.lookup_var_fun varenv paramname in
+      (
+        match lookupenv with
+        | Some _->
+          env.errors := !(env.errors) @ [Errors.DuplicateArgumentName {name = paramname; loc} ] ;
+          env
+        | None ->
+          env
+      );
+      let upvarenv = Env.insert_local_decl varenv paramname TAst.Void in
+       upvarenv, acc @ [(typecheck_param param)]
+  )
+    (initvarenv,[]) params in
+  (snd typed_params)
+
+let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : Env.environment =
+  match func with
+  | FunDecl {ret; funname; params; body; loc} ->
+    let funsym = Symbol.symbol funname.name in
+    let funlookup = Env.lookup_var_fun env funsym in
+    let upenv =
+    (
+      match funlookup with
+      | None ->
+        (*Update the environment*)
+        let typed_params = typecheck_params env params in
+        let funtype = FunTyp {ret = typecheck_rettyp ret; params = typed_params} in
+        Env.insert_local_func env funsym funtype
+      | Some f ->
+        (* Add error to indicate that the function name already exists *)
+        env.errors := !(env.errors) @ [Errors.DuplicateFunctionName {name = funname.name; loc} ] ;
+        env
+    ) in
+    upenv
+
+
+
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
 let typecheck_prog (prg : Ast.program) = 
-  let tprog = 
+  (* Loop through all functions and check validity*)
+  let funenv = List.fold_left (fun env func -> check_func_validity func env) initial_environment prg in
+  let tprog =
   (
     match List.rev prg with
     | ReturnStm _ :: _ -> 

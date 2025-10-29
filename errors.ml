@@ -14,6 +14,8 @@ type error =
 | InvalidExpressionStmt of {loc : Location.location}
 | BreakOutsideLoop of {loc : Location.location}
 | ContinueOutsideLoop of {loc : Location.location}
+| DuplicateFunctionName of {name : string; loc : Location.location}
+| DuplicateArgumentName of {name : string; loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -54,6 +56,12 @@ let error_to_string err =
   | ContinueOutsideLoop {loc; _} -> 
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Continue encountered outside any loop.\n%s" locstr
+  | DuplicateFunctionName {name; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Function name '%s' already exists \n%s" name locstr
+  | DuplicateArgumentName {name; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Argument name '%s' already exists in function \n%s" name locstr
     
 
     
