@@ -56,6 +56,9 @@ let unop_to_tree op =
       PBox.tree (make_info_node_line "Call")
         [PBox.hlist ~bars:false [make_info_node_line "FunName: "; ident_to_tree fname];
          PBox.tree (make_info_node_line "Args") (List.map (fun e -> expr_to_tree e) args)]
+    | CommaExpr {left; right; _} ->
+      PBox.tree (make_info_node_line "CommaExpr")
+      [expr_to_tree left; expr_to_tree right]
   and lval_to_tree l =
     match l with
     | Var ident -> PBox.hlist ~bars:false [make_info_node_line "Var("; ident_to_tree ident; make_info_node_line ")"]
@@ -73,6 +76,10 @@ let for_init_to_tree = function
 | FIDecl db -> PBox.hlist ~bars:false [PBox.line "ForInitDecl: "; declaration_block_to_tree db]
 | FIExpr e -> PBox.hlist ~bars:false [PBox.line "ForInitExpr: "; expr_to_tree e]
 
+
+let retstmt_to_tree = function
+| Some ret -> expr_to_tree ret
+| None -> PBox.empty
 let rec statement_to_tree c =
   match c with
   | VarDeclStm db -> PBox.hlist ~bars:false [PBox.line "DeclStm: "; declaration_block_to_tree db]
@@ -94,7 +101,7 @@ let rec statement_to_tree c =
   | BreakStm _ -> make_keyword_line "BreakStm"
   | ContinueStm _ -> make_keyword_line "ContinueStm"
   | CompoundStm {stms; _} -> PBox.tree (make_info_node_line "CompoundStm") (statement_seq_to_forest stms)
-  | ReturnStm {ret; _} -> PBox.hlist ~bars:false [make_keyword_line "ReturnValStm: "; expr_to_tree ret]
+  | ReturnStm {ret; _} -> PBox.hlist ~bars:false [make_keyword_line "ReturnValStm: "; retstmt_to_tree ret]
 and statement_seq_to_forest stms = List.map statement_to_tree stms
 
 let program_to_tree prog = 
