@@ -20,6 +20,7 @@ type expr =
 | Lval of lval
 | Assignment of {lvl : lval; rhs : expr; tp : typ}
 | Call of {fname : ident; args : expr list; tp : rettyp}
+| CommaExpr of {left : expr; right : expr; tp: typ}
 and lval =
 | Var of {ident : ident; tp : typ}
 
@@ -49,4 +50,8 @@ type param = Param of {paramname : ident; typ : typ}
 
 type funtype = FunTyp of {ret : rettyp; params : param list}
 
-type program = statement list
+type fundecl = {funname : ident; funtyp : funtype; body : statement list}
+
+type program_fragment = FunDecl of fundecl
+
+type program = program_fragment list
