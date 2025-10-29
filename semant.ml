@@ -289,7 +289,7 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
     env, TAst.ForStm {init = tfio; cond = tcexpo; update = tupexpo; body = tbstmt}
 
 (* should use typecheck_statement to check the block of statements. *)
-and typecheck_statement_seq env stms = 
+and typecheck_statement_seq env stms : Env.environment * TAst.statement list = 
   let upenv, tstmtls = List.fold_left 
     (
       fun (e, tstmtls) stmt -> 
