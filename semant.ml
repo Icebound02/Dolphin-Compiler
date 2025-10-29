@@ -37,7 +37,7 @@ let get_expr_location = function
 | Ast.Lval (Var (Ident {loc; _})) -> loc
 | Ast.Assignment {loc; _} -> loc
 | Ast.Call {loc; _} -> loc
-
+| Ast.CommaExpr {loc; _} -> loc
 
 (* should return a pair of a typed expression and its inferred type. you can/should use typecheck_expr inside infertype_expr. *)
 let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
@@ -271,10 +271,6 @@ and typecheck_statement_seq env stms =
     ) (env, []) stms in
    tstmtls
 
-(* the initial environment should include all the library functions, no local variables, and no errors. *)
-
-let initial_environment = Env.make_env LibraryFunctions.library_functions
-
 (* Typecheck a single Ast param into a TAst param*)
 let typecheck_param (param : Ast.ident * Ast.typ) : TAst.param =
   match param with
@@ -284,11 +280,15 @@ let typecheck_param (param : Ast.ident * Ast.typ) : TAst.param =
 (* Typecheck a list of params into a typed ast param list *)
 let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) list) : TAst.param list =
   (* Make a fake parameter environment using our funandvar environment *)
-  let initvarenv = env.make_env [] in
+  let initvarenv = Env.make_env [] in
   let typed_params = List.fold_left 
   (
     fun (varenv, acc) param ->
-      let paramname = Symbol.symbol (fst param).name in
+      let paramname = 
+        (
+          match (fst param) with
+          | Ast.Ident {name; _} -> Symbol.symbol name
+        ) in
       (*Check if the param name exists*)
       let lookupenv = Env.lookup_var_fun varenv paramname in
       (
@@ -307,8 +307,8 @@ let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) lis
 
 let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : Env.environment =
   match func with
-  | FunDecl {ret; funname; params; body; loc} ->
-    let funsym = Symbol.symbol funname.name in
+  | FunDecl {ret; funname = Ast.Ident {name; _}; params; body; loc} ->
+    let funsym = Symbol.symbol name in
     let funlookup = Env.lookup_var_fun env funsym in
     let upenv =
     (
@@ -316,7 +316,7 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
       | None ->
         (*Update the environment*)
         let typed_params = typecheck_params env params in
-        let funtype = FunTyp {ret = typecheck_rettyp ret; params = typed_params} in
+        let funtype = TAst.FunTyp {ret = typecheck_rettyp ret; params = typed_params} in
         Env.insert_local_func env funsym funtype
       | Some f ->
         (* Add error to indicate that the function name already exists *)
@@ -329,8 +329,24 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
 let typecheck_prog (prg : Ast.program) = 
+(* the initial environment should include all the library functions, no local variables, and no errors. *)
+let initial_environment = Env.make_env LibraryFunctions.library_functions in
+
   (* Loop through all functions and check validity*)
   let funenv = List.fold_left (fun env func -> check_func_validity func env) initial_environment prg in
+  let lookformain = Env.lookupenv funenv (Symbol.symbol "main") in 
+  let _ = (
+    match lookformain with
+  | None -> funenv.errors := !(funenv.errors) @ [Errors.NoMainFunction]
+  | Some main -> 
+    (
+      match main with
+      | Fun {ret; params} ->
+         if ret <> Ast.Int then funenv.errors := !(funenv.errors) @ [Errors.MainNotReturnInt] ;
+         if params <> [] then funenv.errors := !(funenv.errors) @ [Errors.MainHasArguements] 
+      | Var _ -> failwith ("Should never happen")
+    )
+  ) in
   let tprog =
   (
     match List.rev prg with
