@@ -356,6 +356,8 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
 
 
 let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : TAst.program_fragment =
+  let typed_func = 
+  (  
   match func with
     | Ast.FunDecl {ret; funname = Ident {name;_}; params; body; loc} -> 
       let typed_rettyp = (typecheck_rettyp ret) in
@@ -390,21 +392,23 @@ let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : T
           )
         | None -> failwith ("should never happen")
       ) in
-      let typed_func = TAst.FunDecl {funname = (TAst.Ident {sym = Symbol.symbol name}); funtyp = typed_funtype; body = typed_body} in
-      typed_func
+      (TAst.FunDecl {funname = (TAst.Ident {sym = Symbol.symbol name}); funtyp = typed_funtype; body = typed_body})
+  ) in
+  (* Return the function *)
+  typed_func
  
 
- (* Return the function *)
+ 
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
-let typecheck_prog (prg : Ast.program) = 
+let typecheck_prog (prg : Ast.program) : TAst.program option = 
 (* the initial environment should include all the library functions, no local variables, and no errors. *)
 let initial_environment = Env.make_env LibraryFunctions.library_functions in
 
   (* Loop through all functions and check validity*)
   let funenv = List.fold_left (fun env func -> check_func_validity func env) initial_environment prg in
   let lookformain = Env.lookup_var_fun funenv (Symbol.symbol "main") in 
-  let _ = (
+  (
     match lookformain with
   | None -> funenv.errors := !(funenv.errors) @ [Errors.NoMainFunction]
   | Some main -> 
@@ -417,13 +421,13 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions in
          if params <> [] then funenv.errors := !(funenv.errors) @ [Errors.MainHasArguments] 
       | Var _ -> failwith ("Should never happen")
     )
-  ) in
+  ) ;
   (* Typecheck functions with the function environment *)
   let typed_prog = List.fold_left 
   (
     fun fragments func ->
-      fragments @ [typecheck_function funenv func]
-  ) [], prg
+     (typecheck_function funenv func) :: fragments
+  ) [] prg
     in
   (*let tprog =
   (
@@ -435,13 +439,14 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions in
       initial_environment.errors := !(initial_environment.errors) @ [Errors.MissingReturnStatement ] ;
       let tstmtls = typecheck_statement_seq initial_environment prg in tstmtls
   ) in
-*)  let errorls = !(initial_environment.errors) in
+*)
+  let errorls = !(initial_environment.errors) in
   if List.length errorls <> 0 
     then
       let _ = List.map (fun err -> print_endline (Errors.error_to_string err)) errorls in
       None
     else
-      raise Unimplemented
+      Some typed_prog
    
   
 
