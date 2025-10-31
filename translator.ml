@@ -193,7 +193,10 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       ) ([],[]) expls in
     let cins = add_insn (var, Ll.Call (translate_rettyp typ, translated_sym, paramls)) in
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
-  | TAst.CommaExpr _ -> raise Unimplemented
+  | TAst.CommaExpr {left; right; tp} -> let leftins, _ = translate_expr env left in
+                                        let rightins, rop = translate_expr env right in
+                                        let all_ins = leftins @ rightins in
+                                        (all_ins, rop)
 
 let translate_single_declaration (env : environment) (decl : TAst.single_declaration) : (environment * buildlet list) =
   match decl with
