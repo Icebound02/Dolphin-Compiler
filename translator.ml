@@ -2,6 +2,10 @@ module TAst = TypedAst
 open CfgBuilder
 
 exception Unimplemented
+
+
+let function_prefix = "dolphin_"
+let arg_prefix = "arg_" 
 let ctr = ref 0
 
 let rst = fun ctr -> ctr := 0
@@ -16,6 +20,8 @@ type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t ;
 let insert_decl env sym (x, ty) =
   {env with id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
 
+let insert_func env sym (x, ty) =
+  {env with id = Symbol.Table.add sym ((Ll.Gid x), ty) env.id}
 let lookup_operand env sym = 
   Symbol.Table.find sym env.id
 
@@ -173,6 +179,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       ] in
     rexpins @ ins, rexpop (*Returns the lval operand*)
   | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
+    let translated_sym, _ = lookup_operand env sym in
     let var = 
     (
       match typ with
@@ -184,7 +191,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
         let pins, pop = translate_expr env arg in
         (paramins @ pins, acc @ [(translate_rettyp (type_of_expr arg), pop)])
       ) ([],[]) expls in
-    let cins = add_insn (var, Ll.Call (translate_rettyp typ, Ll.Gid sym, paramls)) in
+    let cins = add_insn (var, Ll.Call (translate_rettyp typ, translated_sym, paramls)) in
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
   | TAst.CommaExpr _ -> raise Unimplemented
 
@@ -259,7 +266,21 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
         (upenv, ls @ ins)
     ) (env, []) stmtls in
     env, insls
-  | ReturnStm {ret = retexp} -> raise Unimplemented
+  | ReturnStm {ret = retexp} -> 
+    let x = fresh_variable_gen() in
+    (match retexp with
+    | Some e ->
+      let rins, rop = translate_expr env e in
+      let tbins = term_block (Ll.Ret (I64, Some rop)) in
+        env, (rins @ [tbins] @ [
+        start_block(x)
+      ])
+    | None ->
+      let tbins = term_block (Ll.Ret (Void, None)) in
+      env, ([tbins] @ 
+      [
+        start_block(x)
+      ]))
     (*
     let rins, rop = translate_expr env retexp in
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
@@ -382,24 +403,47 @@ let create_initial_environment : environment =
 
 let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): Ll.gid * Ll.fdecl = 
   match prog_frag with
-  | FunDecl {funname = Ident {sym}; funtyp ; body} -> 
-    let gid = sym in
-    let _, all_insn = List.fold_left 
+  | FunDecl {funname = Ident {sym}; funtyp = FunTyp {ret; params} ; body} -> 
+    let gid = Symbol.symbol (function_prefix ^ (Symbol.name sym)) in
+    let fparamstyp, label_params, upenv, alloc_store_ins = List.fold_left 
+    (
+      fun (param_tp_acc, lbl_param_acc, accenv, insacc) param ->
+        (
+          match param with 
+          | TAst.Param {paramname = (TAst.Ident {sym}); typ} ->
+            let translated_param_tp = translate_typ typ in
+            let param_id = Symbol.symbol (arg_prefix ^ (Symbol.name sym)) in
+            let newx = fresh_variable_gen () in
+            let alloc_ins = add_alloca (newx, translated_param_tp) in
+            let copy_ins = add_insn (None, Ll.Store (translated_param_tp, Ll.Id param_id, Ll.Id newx)) in
+            let upenv = insert_decl accenv sym (newx, translated_param_tp) in
+            (translated_param_tp :: param_tp_acc, param_id :: lbl_param_acc, upenv, insacc @ [alloc_ins; copy_ins])
+        ) 
+    ) ([],[], env, []) params
+    in (* A list of all parameter types *)
+    let rettyp = translate_rettyp ret in (* The return type of the function *) 
+    let terminator = 
+    (
+      match rettyp with
+      | Void -> term_block (Ll.Ret (Void, None))
+      | _ -> term_block (Ll.Unreachable)
+    ) in
+    let _, insn = List.fold_left 
     (
       fun (env, insls) stmt -> 
         let upenv, ins = translate_statement env stmt in
         (upenv, insls @ ins)
-    ) (env, []) body in
+    ) (upenv, []) body in
+    let all_insn = alloc_store_ins @ insn @ [terminator] in
     let composed_block = seq_buildlets all_insn in
     let cfg = get_cfg (composed_block empty_cfg_builder) in
-    let fparamstyp = raise Unimplemented in (* A list of all parameter types *)
-    let rettyp = raise Unimplemented in (* The return type of the function *)
-    let label_args = raise Unimplemented in (* Should be the label list of all parameters*)
     (gid, {
-        fty = ([], I64); param = []; cfg
+        fty = (fparamstyp, rettyp); param = label_params; cfg
       })
 let update_func_env (prog_frag : TAst.program_fragment) (env : environment) : environment =
-  raise Unimplemented
+  match prog_frag with
+  | FunDecl {funname = Ident {sym}; funtyp = FunTyp {ret; _} ; _} ->
+    insert_func env sym (Symbol.symbol (function_prefix ^ (Symbol.name sym)), (translate_rettyp ret))
 let translate_prog (prog : TAst.program) : Ll.prog = 
   (*foldleft on program -> call translate_fundecl*)
   (* emptyenv contains all external functions *)
