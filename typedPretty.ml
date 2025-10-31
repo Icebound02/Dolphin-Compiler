@@ -111,5 +111,23 @@ let rec statement_to_tree c =
   | ReturnStm {ret; _} -> PBox.hlist ~bars:false [Pretty.make_keyword_line "ReturnValStm: "; retstmt_to_tree ret]
 and statement_seq_to_forest stms = List.map statement_to_tree stms
 
-let program_to_tree prg =
-  PBox.tree (Pretty.make_info_node_line "Program") (statement_seq_to_forest prg)
+let funparam_to_tree param =
+  match param with
+  | Param {paramname; typ} ->
+    PBox.tree (Pretty.make_keyword_line "Param") 
+      [PBox.hlist ~bars:false [Pretty.make_info_node_line "Ident: "; ident_to_tree paramname]; 
+        PBox.hlist ~bars:false [Pretty.make_info_node_line "Type: "; typ_to_tree typ]]
+let funparams_to_tree fprms = List.map funparam_to_tree fprms
+let fundecl_to_tree = function
+| FunDecl {funname;  funtyp = FunTyp {ret; params}; body; _} -> 
+  PBox.tree (Pretty.make_keyword_line "FunctionDecl") 
+      [PBox.hlist ~bars:false [Pretty.make_info_node_line "Ident: "; ident_to_tree funname];
+        PBox.hlist ~bars:false [Pretty.make_info_node_line "ReturnType: "; rettyp_to_tree ret];
+        PBox.tree (Pretty.make_info_node_line "Params: ") (funparams_to_tree params);
+        PBox.tree (Pretty.make_info_node_line "Body: ")  (statement_seq_to_forest body)]
+let progfrag_to_tree progfrag =
+ (fundecl_to_tree progfrag)
+
+let progfrag_seq_to_forest progfrags = List.map progfrag_to_tree progfrags
+let program_to_tree prog = 
+  PBox.tree (Pretty.make_info_node_line "Program") (progfrag_seq_to_forest prog)
