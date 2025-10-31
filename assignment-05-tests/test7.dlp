@@ -1,3 +1,5 @@
+int main () {
 var x = print_integer(2);
 var y = x + 2;
 return y;
+}

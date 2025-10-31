@@ -1,3 +1,4 @@
+int main () {
 var loop = 10;
 var x = 0;
 for (var i = 1; i <= loop; i = i + 1){
@@ -44,3 +45,4 @@ print_integer(y);
 
 var k : int = 69, z = 420, h = k + z;
 return x + h;
+}

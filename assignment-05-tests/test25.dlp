@@ -1,3 +1,4 @@
+int main () {
 var x = 0, y = 10, z = 420;
 while (true) {
     x = x + 2;
@@ -15,3 +16,4 @@ while (z != 69) {
 }
 
 return 0;
+}

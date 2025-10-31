@@ -1,3 +1,4 @@
+int main () {
 var x = true;
 var y = false;
 var a = 1;
@@ -9,3 +10,4 @@ var f = (x >= y);
 
 if (1 < 2) {a = 1;} else {a = 2;}
 return a;
+}

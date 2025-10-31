@@ -1,2 +1,4 @@
 // Identifier doesnt fit regexp
+int main () {
 var 1_bike = 1;
+}

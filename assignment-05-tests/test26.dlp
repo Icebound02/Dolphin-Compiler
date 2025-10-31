@@ -1,3 +1,4 @@
+int main () {
 for (var i = 5; i = i + 1; i = i + 1) {
     var x = 5;
     if (x == 3) {
@@ -6,3 +7,4 @@ for (var i = 5; i = i + 1; i = i + 1) {
 }
 
 return 10;
+}

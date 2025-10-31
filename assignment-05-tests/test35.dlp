@@ -1,2 +1,4 @@
 //Invalid While statement
+int main () {
 while y == false {x = x + 1;}
+}

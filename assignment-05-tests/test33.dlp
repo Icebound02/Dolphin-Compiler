@@ -1,2 +1,4 @@
 //Invalid Declaration block
+int main () {
 var x = 2, var y : bool = true;
+}

@@ -1,3 +1,4 @@
+int main () {
 var x = true;
 var y = false;
 var a = 1;
@@ -11,3 +12,4 @@ var g = (a == x);
 var h = (b != y);
 
 return a;
+}

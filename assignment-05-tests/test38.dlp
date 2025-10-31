@@ -1,2 +1,4 @@
 //Invalid Return statement
+int main () {
 return {x;};
+}

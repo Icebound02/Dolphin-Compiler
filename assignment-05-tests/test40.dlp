@@ -1,2 +1,4 @@
 // Invalid unary operator
+int main () {
 var negx = x-;
+}

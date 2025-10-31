@@ -1,3 +1,5 @@
+int main () {
 var x = 2;
 var y = (8 * x);
 var z = (y / 2);
+}

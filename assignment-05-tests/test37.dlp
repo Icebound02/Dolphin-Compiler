@@ -1,2 +1,4 @@
 //Invalid break
+int main () {
 break
+}

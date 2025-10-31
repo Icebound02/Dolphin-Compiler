@@ -1,3 +1,4 @@
+int main () {
 var res = 0;
 while (true) {
     var sum = 0;
@@ -23,3 +24,4 @@ while (true) {
 }
 var x = 120;
 return res;
+}

@@ -1,3 +1,4 @@
+int main () {
 var x = 1;
 var y = true;
 x = x + 1;
@@ -21,3 +22,4 @@ print_integer(x);
 print_integer(x);
 
 return negx;
+}

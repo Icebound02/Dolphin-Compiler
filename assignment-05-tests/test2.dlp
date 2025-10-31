@@ -1,3 +1,5 @@
+int main () {
 var x = true;
 x = 5;
 return 1;
+}

@@ -1,2 +1,4 @@
 // Missing semicolon
+int main () {
 var z : int = 10
+}
