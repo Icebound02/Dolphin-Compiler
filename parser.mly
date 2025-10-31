@@ -175,6 +175,7 @@ params:
 
 fundecl:
     | rt = rettyp fname = IDENT LPAREN p = params RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {ret = rt; funname = Ident {name = fname; loc = make_location ($startpos, $endpos)}; params = p; body = body; loc = make_location ($startpos, $endpos)}}
+    | rt = rettyp fname = IDENT LPAREN RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {ret = rt; funname = Ident {name = fname; loc = make_location ($startpos, $endpos)}; params = []; body = body; loc = make_location ($startpos, $endpos)}}
 
 prog:
     | progfrag = fundecl* EOF {Some progfrag};
