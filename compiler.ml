@@ -7,8 +7,10 @@
 open Lexer
 open Lexing
 
+exception Unimplemented
 
-let compile_prog_from_ast prog = 
+let compile_prog_from_ast prog = raise Unimplemented
+  (*
   PrintBox_text.output stdout (Pretty.program_to_tree prog);
   Printf.printf "\n";
   let tprog = Semant.typecheck_prog prog  in match tprog with
@@ -16,6 +18,7 @@ let compile_prog_from_ast prog =
   Printf.printf "\n"; 
   let prog = Translator.translate_prog tpr in Some prog
   | None -> None
+  *)
 
 
 let print_position outx lexbuf =

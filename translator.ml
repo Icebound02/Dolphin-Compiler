@@ -56,6 +56,7 @@ let rec type_of_expr = function
   | TAst.Lval lvl -> type_of_lval lvl
   | TAst.Assignment {tp; _} -> TAst.RetTyp tp
   | TAst.Call {tp; _} -> tp
+  | TAst.CommaExpr {tp; _} -> TAst.RetTyp tp
 and type_of_lval = function
   | TAst.Var {tp; _} -> TAst.RetTyp tp
 
@@ -185,6 +186,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       ) ([],[]) expls in
     let cins = add_insn (var, Ll.Call (translate_rettyp typ, Ll.Gid sym, paramls)) in
       insls @ [cins], if Option.is_some var then Ll.Id (Option.get var) else Ll.Null
+  | TAst.CommaExpr _ -> raise Unimplemented
 
 let translate_single_declaration (env : environment) (decl : TAst.single_declaration) : (environment * buildlet list) =
   match decl with
@@ -257,12 +259,13 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
         (upenv, ls @ ins)
     ) (env, []) stmtls in
     env, insls
-  | ReturnStm {ret = retexp} ->
+  | ReturnStm {ret = retexp} -> raise Unimplemented
+    (*
     let rins, rop = translate_expr env retexp in
     let tbins = term_block (Ll.Ret (I64, Some rop)) in
      env, rins @ [tbins] @ [
       start_block(fresh_variable_gen())
-     ]
+     ]*)
   | WhileStm {cond = exp; body = stm} -> 
     let condbx = fresh_variable_gen () in
     let (cond_ins_list, c_op) = translate_expr env exp in
@@ -376,7 +379,8 @@ let create_initial_environment : environment =
   let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
   let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
   {id = e3 ; loop_labels = None}
-let translate_prog (prog : TAst.program) : Ll.prog = 
+let translate_prog (prog : TAst.program) : Ll.prog = raise Unimplemented
+  (*
   let initial_environment = create_initial_environment in
   let _, all_insn = List.fold_left (
     fun (env, insls) stmt -> 
@@ -400,7 +404,7 @@ let translate_prog (prog : TAst.program) : Ll.prog =
       })
     ]
   }
-
+*)
   
 
 
