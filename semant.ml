@@ -336,7 +336,7 @@ let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) lis
 
 let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : Env.environment =
   match func with
-  | FunDecl {ret; funname = Ast.Ident {name; _}; params; body; loc} ->
+  | FunDecl {ret; funname = Ast.Ident {name; _}; params; loc; _} ->
     let funsym = Symbol.symbol name in
     let funlookup = Env.lookup_var_fun env funsym in
     let upenv =
@@ -359,7 +359,7 @@ let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : T
   let typed_func = 
   (  
   match func with
-    | Ast.FunDecl {ret; funname = Ident {name;_}; params; body; loc} -> 
+    | Ast.FunDecl {ret; funname = Ident {name;_}; params; body; _} -> 
       let typed_rettyp = (typecheck_rettyp ret) in
       (* Update environment with the function parameter variables *)
       let upenv = List.fold_left 
@@ -376,8 +376,13 @@ let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : T
       let retupenv = {upenv with function_ret_type = typed_rettyp} in
       (* Typecheck the function body using the updated environment *)
       let finalenv, typed_body = typecheck_statement_seq retupenv body in
+      let should_have_return_path = (
+        match ret with
+        | Ast.Void _ -> false
+        | _ -> true
+      ) in
       (* Check that it has a returning path *)
-      if finalenv.all_paths_has_return <> true then
+      if should_have_return_path && finalenv.all_paths_has_return <> true then
         finalenv.errors := !(finalenv.errors) @ [Errors.NotAllPathsReturn {name}];
          (* We can lookup the typedast params in the environment *)
       let funorvaropt = Env.lookup_var_fun env (Symbol.symbol name) in
