@@ -379,7 +379,53 @@ let create_initial_environment : environment =
   let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
   let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
   {id = e3 ; loop_labels = None}
-let translate_prog (prog : TAst.program) : Ll.prog = raise Unimplemented
+
+let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): Ll.gid * Ll.fdecl = 
+  match prog_frag with
+  | FunDecl {funname = Ident {sym}; funtyp ; body} -> 
+    let gid = sym in
+    let _, all_insn = List.fold_left 
+    (
+      fun (env, insls) stmt -> 
+        let upenv, ins = translate_statement env stmt in
+        (upenv, insls @ ins)
+    ) (env, []) body in
+    let composed_block = seq_buildlets all_insn in
+    let cfg = get_cfg (composed_block empty_cfg_builder) in
+    let fparamstyp = raise Unimplemented in (* A list of all parameter types *)
+    let rettyp = raise Unimplemented in (* The return type of the function *)
+    let label_args = raise Unimplemented in (* Should be the label list of all parameters*)
+    (gid, {
+        fty = ([], I64); param = []; cfg
+      })
+let update_func_env (prog_frag : TAst.program_fragment) (env : environment) : environment =
+  raise Unimplemented
+let translate_prog (prog : TAst.program) : Ll.prog = 
+  (*foldleft on program -> call translate_fundecl*)
+  (* emptyenv contains all external functions *)
+  let emptyenv = create_initial_environment in
+
+  (* Initial environment contains all function declarations to allow for mutual recursion*)
+  let initenvironment = List.fold_left 
+  (
+    fun env frag -> update_func_env frag env
+  ) emptyenv prog in
+  (* Generate all function declarations and their body*)
+  let functiondecls = List.fold_left 
+  (
+    fun acc frag -> (translate_fundecl frag initenvironment) :: acc
+  ) [] prog in
+  {
+    tdecls = [] ;
+    extgdecls = [] ;
+    gdecls = [] ;
+    extfuns = [
+      (Symbol.symbol "print_integer", ([I64], Void));
+      (Symbol.symbol "read_integer", ([], I64));
+      (Symbol.symbol "error_div_by_zero", ([], Void));
+    ] ;
+    fdecls = functiondecls
+  }
   (*
   let initial_environment = create_initial_environment in
   let _, all_insn = List.fold_left (
