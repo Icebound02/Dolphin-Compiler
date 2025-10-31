@@ -124,7 +124,13 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
                         env.errors := !(env.errors) @ [Errors.IdentifierDoesNotExist {name = i.name; loc}] ;
                         TAst.Call {fname = tident; args = targs; tp = RetTyp TAst.ErrorType}, RetTyp TAst.ErrorType 
                 )
-  | _ -> raise Unimplemented
+  | CommaExpr {left; right; _} -> let lexpr, _ = infertype_expr env left in
+                                    let rexpr, rexprrettyp = infertype_expr env right in (
+                                      match rexprrettyp with
+                                      | Void -> TAst.CommaExpr{left = lexpr; right = rexpr; tp = ErrorType}, RetTyp ErrorType
+                                      | RetTyp t -> TAst.CommaExpr{left = lexpr; right = rexpr; tp = t}, rexprrettyp
+                                    )
+                                    
 
 
   and infertype_lval env lvl : (TAst.lval * TAst.rettyp) =
