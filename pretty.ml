@@ -23,6 +23,11 @@ let typ_to_tree tp =
   | Bool _ -> make_typ_line "Bool"
   | Int _ -> make_typ_line "Int"
 
+let rettyp_to_tree tp =
+  match tp with
+  | Void _ -> make_typ_line "Void"
+  | RetTyp typ -> typ_to_tree typ
+
 let binop_to_tree op =
     match op with
     | Plus _ -> make_keyword_line "PLUS"
@@ -104,5 +109,21 @@ let rec statement_to_tree c =
   | ReturnStm {ret; _} -> PBox.hlist ~bars:false [make_keyword_line "ReturnValStm: "; retstmt_to_tree ret]
 and statement_seq_to_forest stms = List.map statement_to_tree stms
 
+let funparam_to_tree (ident, typ) =
+  PBox.tree (make_keyword_line "Param") 
+    [PBox.hlist ~bars:false [make_info_node_line "Ident: "; ident_to_tree ident]; 
+    PBox.hlist ~bars:false [make_info_node_line "Type: "; typ_to_tree typ]]
+let funparams_to_tree fprms = List.map funparam_to_tree fprms
+let fundecl_to_tree = function
+| FunDecl {ret; funname; params; body; _} -> 
+  PBox.tree (make_keyword_line "FunctionDecl") 
+      [PBox.hlist ~bars:false [make_info_node_line "Ident: "; ident_to_tree funname];
+        PBox.hlist ~bars:false [make_info_node_line "ReturnType: "; rettyp_to_tree ret];
+        PBox.tree (make_info_node_line "Params: ") (funparams_to_tree params);
+        PBox.tree (make_info_node_line "Body: ")  (statement_seq_to_forest body)]
+let progfrag_to_tree progfrag =
+ (fundecl_to_tree progfrag)
+
+let progfrag_seq_to_forest progfrags = List.map progfrag_to_tree progfrags
 let program_to_tree prog = 
-  PBox.tree (make_info_node_line "Program") (statement_seq_to_forest prog)
+  PBox.tree (make_info_node_line "Program") (progfrag_seq_to_forest prog)
