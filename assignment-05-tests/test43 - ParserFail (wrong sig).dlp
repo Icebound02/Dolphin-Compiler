@@ -1,0 +1,9 @@
+//Parser should fail because of wrong signature
+int main () {
+    var z = add(1, 1);
+    return z;
+}
+
+add int (x:int, y:int) {
+    return x + y;
+}

@@ -1,0 +1,8 @@
+int main () {
+    var z = add(1, 1);
+    return z;
+}
+
+int add (x:int, x:int) {
+    return x + x;
+}
