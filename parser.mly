@@ -41,7 +41,7 @@
 %nonassoc ELSE
 
 %right ASSIGN
-%nonassoc COMMA
+%left COMMA
 %left LOR
 %left LAND
 %nonassoc LT LE GT GE EQ NEQ
@@ -124,8 +124,8 @@ conditionalbody:
     | body = stmt {body}
 
 singledecl:
-    | id = IDENT ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
-    | id = IDENT COLON typ = typ ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = Some typ; body = exp; loc = make_location ($startpos, $endpos)} }
+    | id = IDENT ASSIGN exp = restexpr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
+    | id = IDENT COLON typ = typ ASSIGN exp = restexpr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = Some typ; body = exp; loc = make_location ($startpos, $endpos)} }
 declblock:
     | sdecl = singledecl { [sdecl] }
     | sdecl = singledecl COMMA ls = declblock { [sdecl] @ ls } 
@@ -140,7 +140,7 @@ compoundstmtlist:
     | IF cexp = conditionalexpr tcb = conditionalbody ELSE elseoption = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = Some elseoption; loc = make_location ($startpos, $endpos)}}
     | IF cexp = conditionalexpr tcb = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = None; loc = make_location ($startpos, $endpos)}}
 forinit:
-    | exp = expr { Some (FIExpr exp)}
+    | exp = restexpr { Some (FIExpr exp)}
     | VAR db = declblock {Some (FIDecl (DeclBlock {declarations = db; loc = make_location ($startpos, $endpos)}))}
     |           { None }
 forcondorupdate:

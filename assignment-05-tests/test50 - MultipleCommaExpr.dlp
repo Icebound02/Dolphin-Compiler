@@ -1,0 +1,13 @@
+int main () {
+    return hello();
+}
+
+int hello () {
+    var x = (true, 4+1, 1);
+     for ( var i: int = 0, j: int = 9 ; i < 10 ; i = i+1, j=j-1 /* obs: comma expression here */ )
+   {
+       print_integer(i);
+   }
+    return x;
+}
+
