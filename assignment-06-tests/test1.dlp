@@ -1,0 +1,8 @@
+//Should return 0
+int main () {
+var x = 5;
+var y = x + 15;
+var z = 20;
+if (y < z) {x = 1;} else {x = 0;}
+return x;
+}

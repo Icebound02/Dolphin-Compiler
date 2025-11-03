@@ -1,0 +1,4 @@
+//Invalid Declaration block - syntax error
+int main () {
+var x = 2, var y : bool = true;
+}

@@ -1,2 +1,0 @@
-// Missing semicolon
-var z : int = 10

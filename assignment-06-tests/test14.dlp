@@ -1,0 +1,13 @@
+// Typemismatch in line 10 and 11
+int main () {
+var x = true;
+var y = false;
+var a = 1;
+var b = 2;
+var c = (x && y);
+var d = (x || y);
+var e = (a && b);
+var f = (a || b);
+
+return a;
+}

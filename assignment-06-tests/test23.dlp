@@ -1,0 +1,6 @@
+//Error - Continue outside loop
+int main () {
+continue;
+
+return 1;
+}

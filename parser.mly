@@ -41,6 +41,7 @@
 %nonassoc ELSE
 
 %right ASSIGN
+%left COMMA
 %left LOR
 %left LAND
 %nonassoc LT LE GT GE EQ NEQ
@@ -49,14 +50,20 @@
 %left MUL DIV REM
 %nonassoc NEG LNOT 
 
-
-
 %%
 
 
 bool:
     | TRUE {true}
     | FALSE {false}
+
+typ:
+    | INT {Int {loc = make_location ($startpos, $endpos)}}
+    | BOOL {Bool {loc = make_location ($startpos, $endpos)}}
+
+rettyp:
+    | VOID {Void {loc = make_location ($startpos, $endpos)}}
+    | t = typ {RetTyp t}
 
 %inline op: 
     | PLUS {Plus {loc = make_location ($startpos, $endpos)}}
@@ -82,33 +89,33 @@ unop:
     | i = IDENT {Var (Ident {name = i; loc = make_location ($startpos, $endpos)})}
 
 args: 
-    | exp = expr { [exp] }
-    | exp = expr COMMA ls = args { [exp] @ ls }
+    | exp = restexpr { [exp] }
+    | exp = restexpr COMMA ls = args { [exp] @ ls }
     |       { [] }
 
 fcall:
     | name = IDENT LPAREN args = args RPAREN {Call {fname = Ident {name = name; loc = make_location ($startpos, $endpos)}; args = args; loc = make_location ($startpos, $endpos)}}
 assignment:
-    | lvl = lval ASSIGN rhs = expr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
+    | lvl = lval ASSIGN rhs = restexpr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
 
-expr: 
+restexpr: 
     | i = INT_LIT { Integer {int = i; loc = make_location ($startpos, $endpos)}}
     | b = bool { Boolean {bool = b; loc = make_location ($startpos, $endpos)}}
     | LPAREN exp = expr RPAREN { exp }
-    | left = expr op = op right = expr {BinOp {left = left; op = op; right = right; loc = make_location ($startpos, $endpos)}}
-    | unop = unop exp = expr %prec NEG {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
+    | left = restexpr op = op right = restexpr {BinOp {left = left; op = op; right = right; loc = make_location ($startpos, $endpos)}}
+    | unop = unop exp = restexpr %prec NEG {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
     | lval = lval {Lval lval}
     | a = assignment { a }
     | fc = fcall { fc }
+
+expr:
+    | exp = restexpr {exp}
+    | exp1 = expr COMMA exp2 = expr {CommaExpr {left = exp1; right = exp2; loc = make_location ($startpos, $endpos)}}
 
 exprstmt:
     | exp = fcall { Some exp }
     | exp = assignment { Some exp }
     | { None }
-
-typ:
-    | BOOL { Bool {loc = make_location ($startpos, $endpos)}}
-    | INT { Int {loc = make_location ($startpos, $endpos)}}
 
 conditionalexpr:
     | LPAREN exp = expr RPAREN {exp}
@@ -116,11 +123,9 @@ conditionalexpr:
 conditionalbody:
     | body = stmt {body}
 
-
-
 singledecl:
-    | id = IDENT ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
-    | id = IDENT COLON typ = typ ASSIGN exp = expr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = Some typ; body = exp; loc = make_location ($startpos, $endpos)} }
+    | id = IDENT ASSIGN exp = restexpr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = None; body = exp; loc = make_location ($startpos, $endpos)} }
+    | id = IDENT COLON typ = typ ASSIGN exp = restexpr { Declaration {name = Ident {name = id; loc = make_location ($startpos, $endpos)}; tp = Some typ; body = exp; loc = make_location ($startpos, $endpos)} }
 declblock:
     | sdecl = singledecl { [sdecl] }
     | sdecl = singledecl COMMA ls = declblock { [sdecl] @ ls } 
@@ -135,7 +140,7 @@ compoundstmtlist:
     | IF cexp = conditionalexpr tcb = conditionalbody ELSE elseoption = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = Some elseoption; loc = make_location ($startpos, $endpos)}}
     | IF cexp = conditionalexpr tcb = conditionalbody { IfThenElseStm {cond = cexp; thbr = tcb; elbro = None; loc = make_location ($startpos, $endpos)}}
 forinit:
-    | exp = expr { Some (FIExpr exp)}
+    | exp = restexpr { Some (FIExpr exp)}
     | VAR db = declblock {Some (FIDecl (DeclBlock {declarations = db; loc = make_location ($startpos, $endpos)}))}
     |           { None }
 forcondorupdate:
@@ -146,6 +151,10 @@ forstmt:
     | FOR LPAREN forinit = forinit SEMICOLON forcond = forcondorupdate SEMICOLON forupdate = forcondorupdate RPAREN bod = conditionalbody 
         { ForStm {init = forinit; cond = forcond; update = forupdate; body = bod; loc = make_location ($startpos, $endpos)}}
 
+returnstmt:
+    | RETURN exp = expr SEMICOLON { ReturnStm {ret = Some exp; loc = make_location ($startpos, $endpos)} }
+    | RETURN SEMICOLON { ReturnStm {ret = None; loc = make_location ($startpos, $endpos)} }
+
 stmt:
     | VAR decls = declblock SEMICOLON { VarDeclStm (DeclBlock {declarations = decls; loc = make_location ($startpos, $endpos)}) }
     | exp = exprstmt SEMICOLON { ExprStm {expr = exp; loc = make_location ($startpos, $endpos)}}
@@ -154,7 +163,19 @@ stmt:
     | fstmt = forstmt { fstmt }
     | BREAK SEMICOLON { BreakStm {loc = make_location ($startpos, $endpos)} }
     | CONTINUE SEMICOLON { ContinueStm {loc = make_location ($startpos, $endpos)} }
-    | RETURN exp = expr SEMICOLON { ReturnStm {ret = exp; loc = make_location ($startpos, $endpos)} }
+    | rstmt = returnstmt {rstmt}
     | LBRACKET cmpstmt = compoundstmt RBRACKET { CompoundStm {stms = cmpstmt; loc = make_location ($startpos, $endpos)} }
+
+singleparam:
+    |  argname = IDENT COLON ty = typ {(Ident{name = argname; loc = make_location ($startpos, $endpos)}, ty)}
+
+params:
+    | sparam = singleparam { [sparam] }
+    | sparam = singleparam COMMA ls = params { [sparam] @ ls }
+
+fundecl:
+    | rt = rettyp fname = IDENT LPAREN p = params RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {ret = rt; funname = Ident {name = fname; loc = make_location ($startpos, $endpos)}; params = p; body = body; loc = make_location ($startpos, $endpos)}}
+    | rt = rettyp fname = IDENT LPAREN RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {ret = rt; funname = Ident {name = fname; loc = make_location ($startpos, $endpos)}; params = []; body = body; loc = make_location ($startpos, $endpos)}}
+
 prog:
-    | stmts = stmt* EOF {Some stmts};
+    | progfrag = fundecl* EOF {Some progfrag};

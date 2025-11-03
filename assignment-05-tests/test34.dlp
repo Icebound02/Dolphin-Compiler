@@ -1,2 +1,0 @@
-//Invalid Conditional statement
-if (y == false} else {y = false;} else {y = true;}

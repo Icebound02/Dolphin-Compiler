@@ -1,2 +1,0 @@
-//Invalid For statement
-for (continue; x < x + 10; x = x + 2) {x = x - 1;}

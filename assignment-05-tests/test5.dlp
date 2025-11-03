@@ -1,3 +1,0 @@
-var x = false;
-x();
-return 1;

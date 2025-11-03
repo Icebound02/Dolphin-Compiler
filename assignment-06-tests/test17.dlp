@@ -1,0 +1,6 @@
+//Division by zero error
+int main () {
+var x = 12;
+var y = x / 0;
+return y;
+}

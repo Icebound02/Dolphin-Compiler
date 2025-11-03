@@ -1,0 +1,9 @@
+// Should give argument name x already exists in function
+int main () {
+    var z = add(1, 1);
+    return z;
+}
+
+int add (x:int, x:int) {
+    return x + x;
+}

@@ -1,0 +1,6 @@
+//Error - Break used outside loop
+int main () {
+break;
+
+return 1;
+}

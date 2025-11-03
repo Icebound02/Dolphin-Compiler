@@ -1,2 +1,0 @@
-var x = read_integer();
-return x;

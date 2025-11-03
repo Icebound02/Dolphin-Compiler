@@ -1,2 +1,0 @@
-read_integer(5);
-return 5;

@@ -1,0 +1,9 @@
+// Valid - does not need explicit return after if, as all paths return
+
+int main() {
+  if (true) {
+    return 5;
+  } else {
+    return 0;
+  }
+}

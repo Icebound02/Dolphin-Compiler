@@ -1,0 +1,6 @@
+//Error: No return statement (no line can be given)
+int main () {
+var x = 2;
+var y = (8 * x);
+var z = (y / 2);
+}

@@ -1,0 +1,4 @@
+//Invalid For statement - syntax error
+int main () {
+for (continue; x < x + 10; x = x + 2) {x = x - 1;}
+}

@@ -1,0 +1,9 @@
+//5 type mismatch errors from line 3-7
+int main () {
+var x = (2 + true);
+var y = (2 - false);
+var z = (2 * true);
+var a = (2 / false);
+var b = (2 % true);
+return x;
+}

@@ -1,0 +1,6 @@
+// Should fail because x is not a function (line 4)
+int main () {
+var x = false;
+x();
+return 1;
+}

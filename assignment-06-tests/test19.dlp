@@ -1,0 +1,9 @@
+//Works - Returns 1
+int main () {
+var x = 0;
+if (true || 1 == read_integer()) {
+    x = 1;
+} else {x = 2;}
+
+return x;
+}

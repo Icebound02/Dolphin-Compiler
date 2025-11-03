@@ -1,4 +1,0 @@
-var print_integer = 10;
-print_integer(12);
-
-return 1;

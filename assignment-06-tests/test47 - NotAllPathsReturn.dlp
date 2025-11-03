@@ -1,0 +1,14 @@
+// Function main does not always return
+int main () {
+    var z = add(1, 1);
+    if (z != 2) {
+        return 1;
+    } else {
+        z = z + 1;
+    }
+
+}
+
+int add (x:int, y:int) {
+    return x + y;
+}

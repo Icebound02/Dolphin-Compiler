@@ -1,0 +1,7 @@
+// Should have error because print_integer is declared as a variable(line 4)
+int main () {
+var print_integer = 10;
+print_integer(12);
+
+return 1;
+}

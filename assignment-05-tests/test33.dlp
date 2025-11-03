@@ -1,2 +1,0 @@
-//Invalid Declaration block
-var x = 2, var y : bool = true;
