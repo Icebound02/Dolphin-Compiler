@@ -20,6 +20,7 @@ type error =
 | MainNotReturnInt
 | MainHasArguments
 | NotAllPathsReturn of {name : string}
+| VoidFunctionReturnsValue of {loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -74,5 +75,8 @@ let error_to_string err =
      Printf.sprintf "Main function cannot have any arguments."
   | NotAllPathsReturn {name; _} ->
     Printf.sprintf "Function %s does not always return." name
+  | VoidFunctionReturnsValue {loc} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "A void function cannot return a value\n%s" locstr
 
     

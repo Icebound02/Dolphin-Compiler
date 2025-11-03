@@ -242,6 +242,9 @@ let rec typecheck_statement env stm : (Env.environment * TAst.statement) =
     (
       match exp with 
       | Some e ->
+        if env.function_ret_type = TAst.Void then 
+          (*Error*)
+        env.errors := !(env.errors) @ [Errors.VoidFunctionReturnsValue {loc = loc}] ;
         let texp = typecheck_expr env e (env.function_ret_type) in 
         TAst.ReturnStm {ret = (Some texp)} 
       | None ->

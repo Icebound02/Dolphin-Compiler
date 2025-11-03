@@ -1,0 +1,9 @@
+//Error: A void function returns a value (line 8)
+nt main () {
+    fun(2, 5);
+    return 0;
+}
+
+void fun (x:int, y:int) {
+    return x + y;
+}
