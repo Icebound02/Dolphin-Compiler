@@ -1,3 +1,4 @@
+// TypeMismatch in line 4
 int main () {
 var x : int = 3;
 var y : int = false;

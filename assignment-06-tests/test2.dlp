@@ -1,3 +1,4 @@
+//Should give type mismatch in line 4
 int main () {
 var x = true;
 x = 5;

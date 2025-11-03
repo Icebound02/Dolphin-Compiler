@@ -1,3 +1,4 @@
+//Error: incompatible types compared (line 12 and 13)
 int main () {
 var x = true;
 var y = false;

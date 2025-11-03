@@ -1,3 +1,4 @@
+//Works - Returns the given integer
 int main () {
 var x = read_integer();
 return x;

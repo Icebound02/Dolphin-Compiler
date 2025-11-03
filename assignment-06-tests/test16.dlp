@@ -1,3 +1,4 @@
+// This is originally an InvalidExpressionStmt, but it is catched by the parser.
 int main () {
 (5+5);
 5;
@@ -7,6 +8,4 @@ var x = -5;
 x;
 
 return 5;
-
-// This is originally an InvalidExpressionStmt, but it is catched by the parser.
 }

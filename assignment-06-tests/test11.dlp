@@ -1,3 +1,4 @@
+//Error: Comparing incompatible types int and bool (line 5)
 int main () {
 var x = 2;
 var y = true;

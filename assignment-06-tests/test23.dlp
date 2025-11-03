@@ -1,3 +1,4 @@
+//Error - Continue outside loop
 int main () {
 continue;
 

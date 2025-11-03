@@ -1,3 +1,4 @@
+//Should give error of type mismatch in line 4
 int main () {
 var x = false;
 print_integer(x);

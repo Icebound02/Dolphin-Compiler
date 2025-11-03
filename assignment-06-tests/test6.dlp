@@ -1,3 +1,4 @@
+//Should fail because y is not declared (line 4)
 int main () {
 var x = 23;
 y();

@@ -1,3 +1,4 @@
+//5 type mismatch errors from line 3-7
 int main () {
 var x = (2 + true);
 var y = (2 - false);

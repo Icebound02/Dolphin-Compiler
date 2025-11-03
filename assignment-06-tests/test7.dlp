@@ -1,3 +1,4 @@
+// Should give 2 errors: x cannot be void (line 3)and typemismatch in line 4
 int main () {
 var x = print_integer(2);
 var y = x + 2;

@@ -1,3 +1,4 @@
+//Lots of type mismatch errors (line 8-10)
 int main () {
 var x = true;
 var y = false;
