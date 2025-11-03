@@ -1,3 +1,5 @@
+// Testing valid loops - should return 905
+
 int main () {
 var res = 0;
 while (true) {

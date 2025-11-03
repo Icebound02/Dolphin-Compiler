@@ -1,4 +1,4 @@
-//Invalid Return statement
+//Invalid Return statement - syntax error
 int main () {
 return {x;};
 }

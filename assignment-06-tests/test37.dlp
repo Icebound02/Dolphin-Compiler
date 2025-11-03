@@ -1,4 +1,4 @@
-//Invalid break
+//Invalid break - no semicolon - syntax error
 int main () {
 break
 }

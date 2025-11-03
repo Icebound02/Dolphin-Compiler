@@ -1,6 +1,7 @@
 /*
 testprog does not need to have a return statement
 */
+// valid - returns 2
 
 void testprog (x : int) {
     var y = x + x;

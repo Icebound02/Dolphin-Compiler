@@ -1,3 +1,5 @@
+// Invalid main function - must not have arguments
+// Should return Main cannot have any arguments error in semantic analysis
 int main (x: int) {
     
     return x;

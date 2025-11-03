@@ -1,7 +1,8 @@
-int main () {
+// Assignment should return the result
+// Works and should return 1
+
 int main () {
 var x = 5;
 if ((x = 10) == x) return 1;
 return x;
-}
 }

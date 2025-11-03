@@ -1,4 +1,4 @@
-//Parser should fail because of wrong signature
+//Parser should fail because of wrong signature - syntax error
 int main () {
     var z = add(1, 1);
     return z;

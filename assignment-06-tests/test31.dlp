@@ -1,4 +1,4 @@
-// Identifier doesnt fit regexp
+// Identifier doesnt fit regexp - syntax error
 int main () {
 var 1_bike = 1;
 }

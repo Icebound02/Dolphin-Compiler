@@ -1,3 +1,4 @@
+// Function main does not always return
 int main () {
     var z = add(1, 1);
     if (z != 2) {

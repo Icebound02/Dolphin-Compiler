@@ -1,3 +1,5 @@
+// Testing multiple declarations
+// Should print 0 and return 6
 int main () {
 var x : int = 5, y : bool = true, z : int = 25;
 y = x == z;

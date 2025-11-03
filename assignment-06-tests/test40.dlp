@@ -1,4 +1,4 @@
-// Invalid unary operator
+// Invalid unary operator - syntax error
 int main () {
 var negx = x-;
 }

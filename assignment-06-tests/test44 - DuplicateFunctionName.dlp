@@ -1,3 +1,4 @@
+// Should give duplicate function error
 int main () {
     var z = add(1, 1);
     return z;

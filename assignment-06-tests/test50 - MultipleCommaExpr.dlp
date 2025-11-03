@@ -1,3 +1,5 @@
+// tests multiple comma expr
+// Valid - prints 0-9 and returns 1
 int main () {
     return hello();
 }

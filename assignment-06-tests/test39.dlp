@@ -1,4 +1,4 @@
-// Missing semicolon
+// Missing semicolon - syntax error
 int main () {
 var z : int = 10
 }
