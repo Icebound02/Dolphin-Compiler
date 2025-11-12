@@ -8,6 +8,8 @@
 %token EOF
 // integer literals
 %token <int64> INT_LIT
+//String Literal
+%token <string> STRING_LIT
 // booleans
 %token TRUE FALSE
 // length operation; for arrays and strings
@@ -60,6 +62,10 @@ bool:
 typ:
     | INT {Int {loc = make_location ($startpos, $endpos)}}
     | BOOL {Bool {loc = make_location ($startpos, $endpos)}}
+    | STRING {Str{loc = make_location ($startpos, $endpos)}}
+    | BYTE {Byte{loc = make_location ($startpos, $endpos)}}
+    | RBRACE tp = typ LBRACE {Array{typ = tp; loc = make_location ($startpos, $endpos)}}
+    | rname = IDENT {Record{recordname = RecordName{name = rname; loc = make_location ($startpos, $endpos) }}}
 
 rettyp:
     | VOID {Void {loc = make_location ($startpos, $endpos)}}
@@ -87,6 +93,8 @@ unop:
 
 %inline lval:
     | i = IDENT {Var (Ident {name = i; loc = make_location ($startpos, $endpos)})}
+    | arrexp = expr LBRACE idxexp = expr RBRACE {Idx{arr = arrexp; index = idxexp; loc = make_location ($startpos, $endpos)}}
+    | rcrd = expr DOT fname = IDENT {Fld {rcrd = rcrd; field = FieldName{name = fname; loc = make_location ($startpos, $endpos)}; loc = make_location ($startpos, $endpos)}}
 
 args: 
     | exp = restexpr { [exp] }
@@ -98,14 +106,22 @@ fcall:
 assignment:
     | lvl = lval ASSIGN rhs = restexpr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
 
+fieldass:
+    | fname = IDENT ASSIGN exp = expr SEMICOLON {(FieldName{name = fname; loc = make_location ($startpos, $endpos)}, exp)}
+
 restexpr: 
     | i = INT_LIT { Integer {int = i; loc = make_location ($startpos, $endpos)}}
     | b = bool { Boolean {bool = b; loc = make_location ($startpos, $endpos)}}
+    | s = STRING_LIT {String{string = s; loc = make_location ($startpos, $endpos)}}
     | LPAREN exp = expr RPAREN { exp }
     | left = restexpr op = op right = restexpr {BinOp {left = left; op = op; right = right; loc = make_location ($startpos, $endpos)}}
     | unop = unop exp = restexpr %prec NEG {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
+    | LENGTHOF LPAREN exp = expr RPAREN {LengthOf {expr = exp; loc = make_location ($startpos, $endpos)}}
     | lval = lval {Lval lval}
     | a = assignment { a }
+    | NEW rname = IDENT LBRACKET fields = fieldass* RBRACKET {Rcrd {rcrdtp = RecordName{name = rname; loc = make_location ($startpos, $endpos)}; fields = fields; loc = make_location ($startpos, $endpos)}}
+    | NEW tp = typ LBRACE exp = expr RBRACE {Arr {tp = tp; len = exp; loc = make_location ($startpos, $endpos)}}
+    | NIL {Nil {loc = make_location ($startpos, $endpos)}}
     | fc = fcall { fc }
 
 expr:
@@ -177,5 +193,15 @@ fundecl:
     | rt = rettyp fname = IDENT LPAREN p = params RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {ret = rt; funname = Ident {name = fname; loc = make_location ($startpos, $endpos)}; params = p; body = body; loc = make_location ($startpos, $endpos)}}
     | rt = rettyp fname = IDENT LPAREN RPAREN LBRACKET body = stmt* RBRACKET {FunDecl {ret = rt; funname = Ident {name = fname; loc = make_location ($startpos, $endpos)}; params = []; body = body; loc = make_location ($startpos, $endpos)}}
 
+recordfields:
+    | fname = IDENT COLON tp = typ SEMICOLON {FieldName{name = fname; loc = make_location ($startpos, $endpos)}, tp}
+
+recdecl:
+    | RECORD rname = IDENT LBRACKET rfields = recordfields* RBRACKET {RecDecl{recname = RecordName{name = rname; loc = make_location ($startpos, $endpos)}; fields = rfields; loc = make_location ($startpos, $endpos)}}
+
+prog_frag:
+    | fd = fundecl {fd}
+    | rd = recdecl {rd}
+
 prog:
-    | progfrag = fundecl* EOF {Some progfrag};
+    | progfrag = prog_frag* EOF {Some progfrag};
