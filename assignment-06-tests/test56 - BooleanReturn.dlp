@@ -1,0 +1,10 @@
+int main () {
+    var x = equal(1, 1);
+    var y = 0;
+    if (x == true) {y = 1;}
+    return y;
+}
+
+bool equal (x:int, y:int) {
+    return x==y;
+}

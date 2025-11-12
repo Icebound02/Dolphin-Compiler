@@ -1,0 +1,8 @@
+int main (){
+    var res = div(6, 2);
+    return res;
+}
+
+int div(x: int, y: int){
+    return x / y;
+}

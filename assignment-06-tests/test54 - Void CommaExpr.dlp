@@ -1,0 +1,4 @@
+int main() {
+        var x = (1, print_integer(2), 3);
+        return x;
+  }
