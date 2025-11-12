@@ -62,7 +62,7 @@ let rec type_of_expr = function
   | TAst.Lval lvl -> type_of_lval lvl
   | TAst.Assignment {tp; _} -> TAst.RetTyp tp
   | TAst.Call {tp; _} -> tp
-  | TAst.CommaExpr {tp; _} -> TAst.RetTyp tp
+  | TAst.CommaExpr {tp; _} -> tp
 and type_of_lval = function
   | TAst.Var {tp; _} -> TAst.RetTyp tp
 
@@ -274,7 +274,8 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
     (match retexp with
     | Some e ->
       let rins, rop = translate_expr env e in
-      let tbins = term_block (Ll.Ret (I64, Some rop)) in
+      let rettyp = type_of_expr e in
+      let tbins = term_block (Ll.Ret (translate_rettyp rettyp, Some rop)) in
         env, (rins @ [tbins] @ [
         start_block(x)
       ])
@@ -408,9 +409,9 @@ let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): L
   match prog_frag with
   | FunDecl {funname = Ident {sym}; funtyp = FunTyp {ret; params} ; body} -> 
     let gid = Symbol.symbol (function_prefix ^ (Symbol.name sym)) in
-    let fparamstyp, label_params, upenv, alloc_store_ins = List.fold_left 
+    let fparamstyp, label_params, upenv, alloc_store_ins = List.fold_right
     (
-      fun (param_tp_acc, lbl_param_acc, accenv, insacc) param ->
+      fun param (param_tp_acc, lbl_param_acc, accenv, insacc)  ->
         (
           match param with 
           | TAst.Param {paramname = (TAst.Ident {sym}); typ} ->
@@ -422,7 +423,7 @@ let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): L
             let upenv = insert_decl accenv sym (newx, translated_param_tp) in
             (translated_param_tp :: param_tp_acc, param_id :: lbl_param_acc, upenv, insacc @ [alloc_ins; copy_ins])
         ) 
-    ) ([],[], env, []) params
+    ) params ([],[], env, []) 
     in (* A list of all parameter types *)
     let rettyp = translate_rettyp ret in (* The return type of the function *) 
     let terminator = 
