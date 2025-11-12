@@ -20,7 +20,7 @@ type expr =
 | Lval of lval
 | Assignment of {lvl : lval; rhs : expr; tp : typ}
 | Call of {fname : ident; args : expr list; tp : rettyp}
-| CommaExpr of {left : expr; right : expr; tp: typ}
+| CommaExpr of {left : expr; right : expr; tp: rettyp}
 and lval =
 | Var of {ident : ident; tp : typ}
 

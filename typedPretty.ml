@@ -61,7 +61,7 @@ let rec expr_to_tree e =
         PBox.tree (Pretty.make_info_node_line "Args") (List.map (fun e -> expr_to_tree e) args)]
   | CommaExpr {left; right; tp; _} ->
     PBox.tree (Pretty.make_info_node_line "CommaExpr")
-      [typ_to_tree tp; 
+      [rettyp_to_tree tp; 
       expr_to_tree left;
       expr_to_tree right;
       ]
