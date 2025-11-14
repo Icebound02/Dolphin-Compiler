@@ -9,6 +9,8 @@ module TAst = TypedAst
 let typecheck_typ = function
 | Ast.Int _-> TAst.Int
 | Ast.Bool _-> TAst.Bool
+| Ast.Str _ -> TAst.Str
+| _ -> raise Unimplemented
 
 let typecheck_rettyp = function
 | Ast.Void _ -> TAst.Void
@@ -32,33 +34,41 @@ let typecheck_binop = function
 let get_expr_location = function
 | Ast.Integer {loc; _} -> loc
 | Ast.Boolean {loc; _} -> loc
+| Ast.String {loc; _} -> loc
 | Ast.BinOp {loc; _} -> loc
 | Ast.UnOp {loc; _} -> loc
 | Ast.Lval (Var (Ident {loc; _})) -> loc
 | Ast.Assignment {loc; _} -> loc
 | Ast.Call {loc; _} -> loc
 | Ast.CommaExpr {loc; _} -> loc
+| _ -> raise Unimplemented
 
 (* should return a pair of a typed expression and its inferred type. you can/should use typecheck_expr inside infertype_expr. *)
 let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   match expr with
   | Ast.Integer {int = i; _} -> TAst.Integer {int = i}, RetTyp Int
   | Ast.Boolean {bool = b; _} -> TAst.Boolean {bool = b}, RetTyp Bool
+  | Ast.String {string = s; _} -> TAst.String {string = s}, RetTyp Str
     | Ast.BinOp {left = lexpr; op = bop; right = rexpr;_} -> (
       match bop with
         | Plus _ | Minus _| Mul _ | Div _ | Rem _-> 
           let ltexpr = typecheck_expr env lexpr (RetTyp Int) in
           let rtexpr = typecheck_expr env rexpr (RetTyp Int) in 
           TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Int}, RetTyp Int
-        | Lt _| Le _| Gt _| Ge _ -> 
-          let ltexpr = typecheck_expr env lexpr (RetTyp Int) in
-          let rtexpr = typecheck_expr env rexpr (RetTyp Int) in 
-          TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
+        | Lt {loc}| Le {loc}| Gt {loc}| Ge {loc} -> 
+          let ltexpr, ltype = infertype_expr env lexpr in
+          let rtexpr, rtype = infertype_expr env rexpr in 
+          (match (ltype, rtype) with
+          | RetTyp Int, RetTyp Int | RetTyp Str, RetTyp Str -> 
+            TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
+          | _ -> env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
+                    TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType
+          )
         | Eq {loc}| NEq {loc}-> 
           let (ltexpr, ltype) = infertype_expr env lexpr in 
           let (rtexpr, rtype) = infertype_expr env rexpr in 
             (match (ltype, rtype) with
-              | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool -> 
+              | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool | RetTyp Str, RetTyp Str-> 
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
               | _ -> 
                     env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
@@ -127,6 +137,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   | CommaExpr {left; right; _} -> let lexpr, _ = infertype_expr env left in
                                     let rexpr, rexprrettyp = infertype_expr env right in
                                     TAst.CommaExpr{left = lexpr; right = rexpr; tp = rexprrettyp}, rexprrettyp
+  | _ -> raise Unimplemented
                                     
                                     
 
