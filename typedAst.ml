@@ -1,9 +1,20 @@
 (* -- Use this in your solution without modifications *)
 module Sym = Symbol
 
+type recordname = RecordName of {name : Sym.symbol}
+
 type ident = Ident of {sym : Sym.symbol}
 
-type typ = | Int | Bool | ErrorType
+type typ = 
+| Int 
+| Bool
+| Str
+| Byte
+| Array of {typ : typ}
+| Record of {recordname : recordname}
+| ErrorType
+
+type recordfield = FieldRecord of {name : Sym.symbol; typ : typ}
 
 type rettyp = Void | RetTyp of typ
 
@@ -15,14 +26,21 @@ type unop = | Neg | Lnot
 type expr =
 | Integer of {int : int64}
 | Boolean of {bool : bool}
+| String of {string : string}
 | BinOp of {left : expr; op : binop; right : expr; tp : typ}
 | UnOp of {op : unop; operand : expr; tp : typ}
+| LengthOf of {expr : expr}
 | Lval of lval
 | Assignment of {lvl : lval; rhs : expr; tp : typ}
+| Rcrd of {rcrdtp : recordname; fields : (recordfield * expr) list}
+| Arr of {tp: typ; len : expr}
+| Nil
 | Call of {fname : ident; args : expr list; tp : rettyp}
 | CommaExpr of {left : expr; right : expr; tp: rettyp}
 and lval =
 | Var of {ident : ident; tp : typ}
+| Idx of {arr : expr; index : expr; tp : typ}
+| Fld of {rcrd : expr; field : recordfield}
 
 type single_declaration = Declaration of {name : ident; tp : typ; body : expr}
 
@@ -52,6 +70,10 @@ type funtype = FunTyp of {ret : rettyp; params : param list}
 
 type fundecl = {funname : ident; funtyp : funtype; body : statement list}
 
-type program_fragment = FunDecl of fundecl
+type recdecl = {recname : recordname; fields: recordfield list;}
+
+type program_fragment = 
+| FunDecl of fundecl
+| RecDecl of recdecl
 
 type program = program_fragment list
