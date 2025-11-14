@@ -18,6 +18,10 @@ type recordfield = FieldRecord of {name : Sym.symbol; typ : typ}
 
 type rettyp = Void | RetTyp of typ
 
+type gentype =
+| Determined of typ
+| Undetermined of int
+
 type binop = | Plus | Minus | Mul | Div | Rem | Lt 
   | Le | Gt | Ge | Lor | Land | Eq | NEq
 
@@ -34,7 +38,7 @@ type expr =
 | Assignment of {lvl : lval; rhs : expr; tp : typ}
 | Rcrd of {rcrdtp : recordname; fields : (recordfield * expr) list}
 | Arr of {tp: typ; len : expr}
-| Nil
+| Nil of {gt : gentype}
 | Call of {fname : ident; args : expr list; tp : rettyp}
 | CommaExpr of {left : expr; right : expr; tp: rettyp}
 and lval =

@@ -7,7 +7,7 @@ exception Unimplemented
 module TAst = TypedAst
 
 let typecheck_typ = function
-| Ast.Int _-> TAst.Int
+| Ast.Int _  -> TAst.Int
 | Ast.Bool _-> TAst.Bool
 | Ast.Str _ -> TAst.Str
 | _ -> raise Unimplemented
