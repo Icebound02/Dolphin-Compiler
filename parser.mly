@@ -43,7 +43,9 @@
 %nonassoc ELSE
 
 %right ASSIGN
+%nonassoc LBRACE
 %left COMMA
+%left DOT
 %left LOR
 %left LAND
 %nonassoc LT LE GT GE EQ NEQ
@@ -91,10 +93,10 @@ unop:
     | MINUS {Neg {loc = make_location ($startpos, $endpos)}}
 
 
-%inline lval:
+lval:
     | i = IDENT {Var (Ident {name = i; loc = make_location ($startpos, $endpos)})}
-    | arrexp = expr LBRACE idxexp = expr RBRACE {Idx{arr = arrexp; index = idxexp; loc = make_location ($startpos, $endpos)}}
-    | rcrd = expr DOT fname = IDENT {Fld {rcrd = rcrd; field = FieldName{name = fname; loc = make_location ($startpos, $endpos)}; loc = make_location ($startpos, $endpos)}}
+    | arrexp = restexpr LBRACE idxexp = restexpr RBRACE {Idx{arr = arrexp; index = idxexp; loc = make_location ($startpos, $endpos)}}
+    | rcrd = restexpr DOT fname = IDENT {Fld {rcrd = rcrd; field = FieldName{name = fname; loc = make_location ($startpos, $endpos)}; loc = make_location ($startpos, $endpos)}}
 
 args: 
     | exp = restexpr { [exp] }
@@ -107,7 +109,7 @@ assignment:
     | lvl = lval ASSIGN rhs = restexpr { Assignment {lvl = lvl; rhs = rhs; loc = make_location ($startpos, $endpos)}}
 
 fieldass:
-    | fname = IDENT ASSIGN exp = expr SEMICOLON {(FieldName{name = fname; loc = make_location ($startpos, $endpos)}, exp)}
+    | fname = IDENT ASSIGN exp = restexpr SEMICOLON {(FieldName{name = fname; loc = make_location ($startpos, $endpos)}, exp)}
 
 restexpr: 
     | i = INT_LIT { Integer {int = i; loc = make_location ($startpos, $endpos)}}
@@ -116,11 +118,11 @@ restexpr:
     | LPAREN exp = expr RPAREN { exp }
     | left = restexpr op = op right = restexpr {BinOp {left = left; op = op; right = right; loc = make_location ($startpos, $endpos)}}
     | unop = unop exp = restexpr %prec NEG {UnOp {op = unop; operand = exp; loc = make_location ($startpos, $endpos)}}
-    | LENGTHOF LPAREN exp = expr RPAREN {LengthOf {expr = exp; loc = make_location ($startpos, $endpos)}}
+    | LENGTHOF LPAREN exp = restexpr RPAREN {LengthOf {expr = exp; loc = make_location ($startpos, $endpos)}}
     | lval = lval {Lval lval}
     | a = assignment { a }
     | NEW rname = IDENT LBRACKET fields = fieldass* RBRACKET {Rcrd {rcrdtp = RecordName{name = rname; loc = make_location ($startpos, $endpos)}; fields = fields; loc = make_location ($startpos, $endpos)}}
-    | NEW tp = typ LBRACE exp = expr RBRACE {Arr {tp = tp; len = exp; loc = make_location ($startpos, $endpos)}}
+    | NEW tp = typ LBRACE exp = restexpr RBRACE {Arr {tp = tp; len = exp; loc = make_location ($startpos, $endpos)}}
     | NIL {Nil {loc = make_location ($startpos, $endpos)}}
     | fc = fcall { fc }
 
