@@ -17,7 +17,7 @@ let fresh_variable_gen () : Symbol.symbol = Symbol.symbol ("x" ^ string_of_int (
 
 type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t ; 
                      loop_labels : (Ll.lbl * Ll.lbl) option ;
-                     strings : (Ll.operand * Ll.ty) Symbol.Table.t
+                     strings : Ll.operand Symbol.Table.t
                    }
 
 let insert_decl env sym (x, ty) =
@@ -78,7 +78,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
   | TAst.Boolean {bool = b} -> [], Ll.IConst1 b
   | TAst.String {string = s} ->
-    let strop, strtp = lookup_string env (Symbol.symbol s) in
+    let strop = lookup_string env (Symbol.symbol s) in
     [], strop
   | TAst.BinOp {left = lexp ; op = binop; right = rexp; tp = typ} -> 
     let l, lop = translate_expr env lexp in
@@ -569,7 +569,7 @@ match prog_frag with
   (
     fun (env, gdecls) str -> 
       let str_id = Symbol.symbol (string_prefix ^ (Symbol.name (fresh_variable_gen ()))) in
-      let upenv = { env with strings = Symbol.Table.add (Symbol.symbol str) ((Ll.Gid str_id), Ll.Ptr) env.strings} in
+      let upenv = { env with strings = Symbol.Table.add (Symbol.symbol str) ((Ll.Gid str_id)) env.strings} in
       let str_length = String.length str in
       let ty = Ll.Struct [Ll.I64; (Ll.Array (str_length, Ll.I8))] in
       let gdecl = str_id ,(ty, Ll.GStruct [(Ll.I64, Ll.GInt str_length); (Ll.Array (str_length, Ll.I8), Ll.GString str)]) in
