@@ -1,19 +1,9 @@
-record list {
-    head: int;
-    tail: list;
-}
 
+void output_string (str:string){
+    return;
+}
 int main() {
-    
-    var x = new list {head = 5; tail = nil; };
-    var y = new list {head = 6; tail = x; };
-    var z = new int[5];
-    var b = length_of ((5, z));
-    x.tail = y;
-    y.tail = y;
-    
-    
-    var str = "This is a string\n \t   \n  \\\"\\ \b \r  \xFF";
-    var l = length_of (str);
-    return l;
+    var str = "hello";
+    output_string("hello");
+    return 1;
 }

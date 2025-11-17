@@ -7,6 +7,7 @@ module StringSet = Set.Make(String)
 
 let function_prefix = "dolphin_"
 let arg_prefix = "arg_" 
+let string_prefix = "string_literal_"
 let ctr = ref 0
 
 let rst = fun ctr -> ctr := 0
@@ -26,7 +27,8 @@ let insert_func env sym (x, ty) =
   {env with id = Symbol.Table.add sym ((Ll.Gid x), ty) env.id}
 let lookup_operand env sym = 
   Symbol.Table.find sym env.id
-
+let lookup_string env sym =
+  Symbol.Table.find sym env.strings
 
 let translate_typ = function
  | TAst.Int -> Ll.I64
@@ -75,7 +77,9 @@ and type_of_lval = function
 let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
   | TAst.Boolean {bool = b} -> [], Ll.IConst1 b
-  | TAst.String {string = s} -> raise Unimplemented
+  | TAst.String {string = s} ->
+    let strop, strtp = lookup_string env (Symbol.symbol s) in
+    [], strop
   | TAst.BinOp {left = lexp ; op = binop; right = rexp; tp = typ} -> 
     let l, lop = translate_expr env lexp in
     let r, rop = translate_expr env rexp in
@@ -411,7 +415,7 @@ let create_initial_environment : environment =
   let e1 = Symbol.Table.empty in
   let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
   let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
-  {id = e3 ; loop_labels = None}
+  {id = e3 ; loop_labels = None ; strings = Symbol.Table.empty}
 
 let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): Ll.gid * Ll.fdecl = 
   match prog_frag with
@@ -459,7 +463,7 @@ let update_func_env (prog_frag : TAst.program_fragment) (env : environment) : en
 
 let rec get_string_from_expr(exp : TAst.expr) (string_set : StringSet.t) : StringSet.t = 
 match exp with
-| String {s = string;} -> StringSet.add s string_set
+| String {string = s} -> StringSet.add s string_set
 | BinOp {left; right; _} -> let up_string_set1 = get_string_from_expr left string_set in
                           let up_string_set2 = get_string_from_expr right string_set in
                           StringSet.union up_string_set1 up_string_set2
@@ -549,19 +553,35 @@ match prog_frag with
     let translate_prog (prog : TAst.program) : Ll.prog = 
   (*foldleft on program -> call translate_fundecl*)
   (* emptyenv contains all external functions *)
+  let emptyenv = create_initial_environment in
+  (* Generate all the strings *)
   let empty_set = StringSet.empty in
 
   let up_string_set = List.fold_left 
   (
     fun env frag -> get_strings_from_funs frag env
-  ) empty_set prog in
-  let emptyenv = create_initial_environment in
+  ) empty_set prog in 
+  
+  let string_list = StringSet.to_list up_string_set in
+  (* Loop through the string set, and add it to environment *)
+  (* Loop through the string set and add it to global declarations *)
+  let string_empty_env, gdecls = List.fold_left 
+  (
+    fun (env, gdecls) str -> 
+      let str_id = Symbol.symbol (string_prefix ^ (Symbol.name (fresh_variable_gen ()))) in
+      let upenv = { env with strings = Symbol.Table.add (Symbol.symbol str) ((Ll.Gid str_id), Ll.Ptr) env.strings} in
+      let str_length = String.length str in
+      let ty = Ll.Struct [Ll.I64; (Ll.Array (str_length, Ll.I8))] in
+      let gdecl = str_id ,(ty, Ll.GStruct [(Ll.I64, Ll.GInt str_length); (Ll.Array (str_length, Ll.I8), Ll.GString str)]) in
+      upenv, gdecl :: gdecls
+  ) (emptyenv, []) string_list in
+  
 
   (* Initial environment contains all function declarations to allow for mutual recursion*)
   let initenvironment = List.fold_left 
   (
     fun env frag -> update_func_env frag env
-  ) emptyenv prog in
+  ) string_empty_env prog in
   (* Generate all function declarations and their body*)
   let functiondecls = List.fold_left 
   (
@@ -570,7 +590,7 @@ match prog_frag with
   {
     tdecls = [] ;
     extgdecls = [] ;
-    gdecls = [] ;
+    gdecls = gdecls ;
     extfuns = [
       (Symbol.symbol "print_integer", ([I64], Void));
       (Symbol.symbol "read_integer", ([], I64));
