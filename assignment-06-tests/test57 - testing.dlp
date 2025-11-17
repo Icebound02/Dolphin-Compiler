@@ -1,9 +1,9 @@
 
-void output_string (str:string){
+void output_strings (str:string){
     return;
 }
 int main() {
     var str = "hello";
-    output_string("hello");
+    output_strings("hello");
     return 1;
 }
