@@ -1,9 +1,10 @@
-
 void output_strings (str:string){
     return;
 }
 int main() {
     var str = "hello";
-    output_strings("hello");
+    var chr = "f";
+    var ascii_val = ascii_ord(chr);
+    print_integer(ascii_val);
     return 1;
 }

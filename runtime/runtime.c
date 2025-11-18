@@ -8,7 +8,7 @@ struct array {int64_t len; char contents[]; };
 
 struct array dolphin_rc_empty_string = {0, {}};
 
-extern int64_t dolphin_fun_main();
+extern int64_t dolphin_main();
 
 struct array *cmd_args = NULL;
 
@@ -111,5 +111,5 @@ int main(int argsc, char **argsv){
         cmd_args_contents[i] = raw_allocate_array(sizeof(char), len);
         memcpy(cmd_args_contents[i]->contents, argsv[i], len);
     }
-    return dolphin_fun_main();
+    return dolphin_main();
 }
