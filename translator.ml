@@ -30,6 +30,7 @@ let lookup_operand env sym =
 let lookup_string env sym =
   Symbol.Table.find sym env.strings
 
+
 let translate_typ = function
  | TAst.Int -> Ll.I64
  | TAst.Bool -> Ll.I1
@@ -409,14 +410,56 @@ let rec translate_statement (env : environment) (stmt: TAst.statement) : (enviro
       ] in
     env, for_ins
     
+let get_public_func_list () = 
+  let open Ll in
+    [
+      (* Visible user functions *)
+      (Symbol.symbol "bytes_array_to_string", ([Ptr], Ptr));
+      (Symbol.symbol "string_to_bytes_array", ([Ptr], Ptr));
+      (Symbol.symbol "byte_to_int_unsigned", ([I8], I64));
+      (Symbol.symbol "byte_to_int_signed", ([I8], I64));
+      (Symbol.symbol "int_to_byte_unsigned", ([I64], I8));
+      (Symbol.symbol "int_to_byte_signed", ([I64], I8));
+      (Symbol.symbol "ascii_ord", ([Ptr], I64));
+      (Symbol.symbol "ascii_chr", ([I64], Ptr));
+      (Symbol.symbol "string_concat", ([Ptr; Ptr], Ptr));
+      (Symbol.symbol "substring", ([Ptr; I64; I64], Ptr));
+      (Symbol.symbol "int_to_string", ([I64], Ptr));
+      (Symbol.symbol "string_to_int", ([Ptr], I64));
+      (Symbol.symbol "input_byte", ([Ptr], I64));
+      (Symbol.symbol "output_byte", ([I8; Ptr], I1));
+      (Symbol.symbol "input_bytes_array", ([I64; Ptr], Ptr));
+      (Symbol.symbol "output_bytes_array", ([Ptr; Ptr], Void));
+      (Symbol.symbol "output_string", ([Ptr; Ptr], Void));
+      (Symbol.symbol "seek_in_file", ([I64; I1; Ptr], I1));
+      (Symbol.symbol "pos_in_file", ([Ptr], I64));
+      (Symbol.symbol "close_file", ([Ptr], I1));
+      (Symbol.symbol "flush_file", ([Ptr], I1));
+      (Symbol.symbol "error_in_file", ([Ptr], I1));
+      (Symbol.symbol "end_of_file", ([Ptr], I1));
+      (Symbol.symbol "get_eof", ([], I64));
+      (Symbol.symbol "open_file", ([Ptr; Ptr], Ptr));
+      (Symbol.symbol "get_stdin", ([], Ptr));
+      (Symbol.symbol "get_stderr", ([], Ptr));
+      (Symbol.symbol "get_stdout", ([], Ptr));
+      (Symbol.symbol "get_cmd_args", ([], Ptr));
+      (Symbol.symbol "exit", ([I64], Void));
+      (*Others*)
+      (Symbol.symbol "print_integer", ([I64], Void));
+      (Symbol.symbol "read_integer", ([], I64));
+    ]
 let create_initial_environment : environment =
-  let pi = Symbol.symbol "print_integer" in
-  let ri = Symbol.symbol "read_integer" in
-  let e1 = Symbol.Table.empty in
-  let e2 = Symbol.Table.add pi (Ll.Gid pi, Ll.Void) e1 in
-  let e3 = Symbol.Table.add ri (Ll.Gid ri, Ll.I64) e2 in
-  {id = e3 ; loop_labels = None ; strings = Symbol.Table.empty}
-
+  let pubfunclist = get_public_func_list () in
+  let emptyenv = {id = Symbol.Table.empty; loop_labels = None ; strings = Symbol.Table.empty} in
+  let init_env = List.fold_left
+  (
+    fun env func -> 
+      match func with
+      | (sym, (_, ret)) ->
+      let upenv = insert_func env sym (sym, ret) in
+      upenv 
+  ) emptyenv pubfunclist in
+  init_env
 let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): Ll.gid * Ll.fdecl = 
   match prog_frag with
   | FunDecl {funname = Ident {sym}; funtyp = FunTyp {ret; params} ; body} -> 
@@ -587,11 +630,12 @@ match prog_frag with
   (
     fun acc frag -> (translate_fundecl frag initenvironment) :: acc
   ) [] prog in
+  let pubfuncs = get_public_func_list () in
   {
     tdecls = [] ;
     extgdecls = [] ;
     gdecls = gdecls ;
-    extfuns = [
+    extfuns = pubfuncs @ [
       (*Not visible by user*)
       (Symbol.symbol "compare_strings", ([Ptr; Ptr], I64));
       (Symbol.symbol "allocate_record", ([I32], Ptr));
@@ -600,41 +644,6 @@ match prog_frag with
       (Symbol.symbol "report_error_array_index_out_of_bounds", ([], Void));
       (Symbol.symbol "report_error_nil_access", ([], Void));
       (Symbol.symbol "report_error_division_by_zero", ([], Void));
-
-      (*Visible by user*)
-      (Symbol.symbol "bytes_array_to_string", ([Ptr], Ptr));
-      (Symbol.symbol "string_to_bytes_array", ([Ptr], Ptr));
-      (Symbol.symbol "byte_to_int_unsigned", ([I8], I64));
-      (Symbol.symbol "byte_to_int_signed", ([I8], I64));
-      (Symbol.symbol "int_to_byte_unsigned", ([I64], I8));
-      (Symbol.symbol "int_to_byte_signed", ([I64], I8));
-      (Symbol.symbol "ascii_ord", ([Ptr], I64));
-      (Symbol.symbol "ascii_chr", ([Ptr], I64));
-      (Symbol.symbol "string_concat", ([Ptr; Ptr], Ptr));
-      (Symbol.symbol "substring", ([Ptr; I64; I64], Ptr));
-      (Symbol.symbol "int_to_string", ([I64], Ptr));
-      (Symbol.symbol "string_to_int", ([Ptr], I64));
-      (Symbol.symbol "input_byte", ([Ptr], I64));
-      (Symbol.symbol "output_byte", ([I8; Ptr], I1));
-      (Symbol.symbol "input_bytes_array", ([I64; Ptr], Ptr));
-      (Symbol.symbol "output_bytes_array", ([Ptr; Ptr], Void));
-      (Symbol.symbol "output_string", ([Ptr; Ptr], Void));
-      (Symbol.symbol "seek_in_file", ([I64; I1; Ptr], I1));
-      (Symbol.symbol "pos_in_file", ([Ptr], I64));
-      (Symbol.symbol "flush_file", ([Ptr], I1));
-      (Symbol.symbol "error_in_file", ([Ptr], I1));
-      (Symbol.symbol "end_of_file", ([Ptr], I1));
-      (Symbol.symbol "get_eof", ([], I64));
-      (Symbol.symbol "open_file", ([Ptr; Ptr], Ptr));
-      (Symbol.symbol "get_stdin", ([], Ptr));
-      (Symbol.symbol "get_stderr", ([], Ptr));
-      (Symbol.symbol "get_stdout", ([], Ptr));
-      (Symbol.symbol "get_cmd_args", ([], Ptr));
-      (Symbol.symbol "exit", ([I64], Void));
-
-      (*Others*)
-      (Symbol.symbol "print_integer", ([I64], Void));
-      (Symbol.symbol "read_integer", ([], I64));
     ] ;
     fdecls = functiondecls
   }
