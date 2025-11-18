@@ -325,7 +325,7 @@ let typecheck_param (param : Ast.ident * Ast.typ) : TAst.param =
 (* Typecheck a list of params into a typed ast param list *)
 let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) list) : TAst.param list =
   (* Make a fake parameter environment using our funandvar environment *)
-  let initvarenv = Env.make_env [] in
+  let initvarenv = Env.make_env [] [] in
   let typed_params = List.fold_left 
   (
     fun (varenv, acc) param ->
@@ -352,9 +352,9 @@ let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) lis
     (initvarenv,[]) params in
   (snd typed_params)
 
-let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : Env.environment =
+let check_func_validity (func : Ast.fundecl) (env : Env.environment) : Env.environment =
   match func with
-  | FunDecl {ret; funname = Ast.Ident {name; _}; params; loc; _} ->
+  | {ret; funname = Ast.Ident {name; _}; params; loc; _} ->
     let funsym = Symbol.symbol name in
     let funlookup = Env.lookup_var_fun env funsym in
     let upenv =
@@ -372,12 +372,15 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
     ) in
     upenv
 
+let collect_recdecl_names (recdecl : Ast.recdecl) (env : Env.environment) : Env.environment =
+  match recdecl with
+  | _ -> raise Unimplemented
 
-let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : TAst.program_fragment =
+let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.program_fragment =
   let typed_func = 
   (  
   match func with
-    | Ast.FunDecl {ret; funname = Ident {name;_}; params; body; _} -> 
+    | {ret; funname = Ident {name;_}; params; body; _} -> 
       let typed_rettyp = (typecheck_rettyp ret) in
       (* Update environment with the function parameter variables *)
       let upenv = List.fold_left 
@@ -420,13 +423,14 @@ let typecheck_function (env : Env.environment) (func : Ast.program_fragment) : T
   (* Return the function *)
   typed_func
  
-
+let typecheck_recdecl (env : Env.environment) (recdecl : Ast.recdecl) : TAst.program_fragment =
+raise Unimplemented
  
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
 let typecheck_prog (prg : Ast.program) : TAst.program option = 
 (* the initial environment should include all the library functions, no local variables, and no errors. *)
-let initial_environment = Env.make_env LibraryFunctions.library_functions in
+let initial_environment = Env.make_env LibraryFunctions.library_functions LibraryRecords.library_records in
 
   (* Loop through all functions and check validity*)
   let funenv = List.fold_left (fun env func -> check_func_validity func env) initial_environment prg in
