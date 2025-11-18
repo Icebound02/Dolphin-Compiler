@@ -592,9 +592,49 @@ match prog_frag with
     extgdecls = [] ;
     gdecls = gdecls ;
     extfuns = [
+      (*Not visible by user*)
+      (Symbol.symbol "compare_strings", ([Ptr; Ptr], I64));
+      (Symbol.symbol "allocate_record", ([I32], Ptr));
+      (Symbol.symbol "raw_allocate_on_heap", ([I32], Ptr));
+      (Symbol.symbol "allocate_array", ([I32; I64; Ptr], Ptr));
+      (Symbol.symbol "report_error_array_index_out_of_bounds", ([], Void));
+      (Symbol.symbol "report_error_nil_access", ([], Void));
+      (Symbol.symbol "report_error_division_by_zero", ([], Void));
+
+      (*Visible by user*)
+      (Symbol.symbol "bytes_array_to_string", ([Ptr], Ptr));
+      (Symbol.symbol "string_to_bytes_array", ([Ptr], Ptr));
+      (Symbol.symbol "byte_to_int_unsigned", ([I8], I64));
+      (Symbol.symbol "byte_to_int_signed", ([I8], I64));
+      (Symbol.symbol "int_to_byte_unsigned", ([I64], I8));
+      (Symbol.symbol "int_to_byte_signed", ([I64], I8));
+      (Symbol.symbol "ascii_ord", ([Ptr], I64));
+      (Symbol.symbol "ascii_chr", ([Ptr], I64));
+      (Symbol.symbol "string_concat", ([Ptr; Ptr], Ptr));
+      (Symbol.symbol "substring", ([Ptr; I64; I64], Ptr));
+      (Symbol.symbol "int_to_string", ([I64], Ptr));
+      (Symbol.symbol "string_to_int", ([Ptr], I64));
+      (Symbol.symbol "input_byte", ([Ptr], I64));
+      (Symbol.symbol "output_byte", ([I8; Ptr], I1));
+      (Symbol.symbol "input_bytes_array", ([I64; Ptr], Ptr));
+      (Symbol.symbol "output_bytes_array", ([Ptr; Ptr], Void));
+      (Symbol.symbol "output_string", ([Ptr; Ptr], Void));
+      (Symbol.symbol "seek_in_file", ([I64; I1; Ptr], I1));
+      (Symbol.symbol "pos_in_file", ([Ptr], I64));
+      (Symbol.symbol "flush_file", ([Ptr], I1));
+      (Symbol.symbol "error_in_file", ([Ptr], I1));
+      (Symbol.symbol "end_of_file", ([Ptr], I1));
+      (Symbol.symbol "get_eof", ([], I64));
+      (Symbol.symbol "open_file", ([Ptr; Ptr], Ptr));
+      (Symbol.symbol "get_stdin", ([], Ptr));
+      (Symbol.symbol "get_stderr", ([], Ptr));
+      (Symbol.symbol "get_stdout", ([], Ptr));
+      (Symbol.symbol "get_cmd_args", ([], Ptr));
+      (Symbol.symbol "exit", ([I64], Void));
+
+      (*Others*)
       (Symbol.symbol "print_integer", ([I64], Void));
       (Symbol.symbol "read_integer", ([], I64));
-      (Symbol.symbol "error_div_by_zero", ([], Void));
     ] ;
     fdecls = functiondecls
   }
