@@ -22,6 +22,8 @@ type error =
 | NotAllPathsReturn of {name : string}
 | VoidFunctionReturnsValue of {loc : Location.location}
 | DuplicateRecordName of {name : string; loc : Location.location}
+| DuplicateFieldName of {name : string; loc : Location.location}
+| InvalidRecordType of {name : string; loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -82,5 +84,9 @@ let error_to_string err =
   | DuplicateRecordName {name; loc} ->
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Record name '%s' already exists \n%s" name locstr
-
-    
+  | DuplicateFieldName {name; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Field name '%s' already exists in field \n%s" name locstr
+  | InvalidRecordType {name; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "No record with name '%s' is defined \n%s" name locstr

@@ -373,7 +373,7 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
     upenv
   | _ -> env
 
-let typecheck_field_record (fieldname : Ast.fieldname * Ast.typ) : TAst.recordfield = 
+let typecheck_field_record (fieldname : Ast.fieldname * Ast.typ) (env : Env.environment) : TAst.recordfield = 
   match fieldname with
   | FieldName{name; _}, typ -> TAst.FieldRecord{name = Symbol.symbol name; typ = typecheck_typ typ ;}
 
@@ -386,11 +386,8 @@ let collect_recdecl_names (recdecl : Ast.program_fragment) (env : Env.environmen
       match rclookup with
       | Some _ -> env.errors := !(env.errors) @ [Errors.DuplicateRecordName {name = name; loc}];
         env
-      | None -> let rcfields = List.fold_left(
-        fun acc (single_field, typ)
-          -> let fi = typecheck_field_record (single_field, typ) in 
-          fi :: acc) [] fields in 
-        let rcdecl = TAst.RecDecl{recname = RecordName {name = rcname}; fields = rcfields} in 
+      | None -> 
+        let rcdecl = TAst.RecDecl{recname = RecordName {name = rcname}; fields = []} in 
         Env.insert_record env rcname rcdecl
     ) in
     upenv
@@ -444,11 +441,50 @@ let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.progr
   typed_func
  
 let typecheck_recdecl (env : Env.environment) (recdecl : Ast.recdecl) : TAst.program_fragment =
-raise Unimplemented
+  match recdecl with
+  | {recname = RecordName {name = rcname; _}; fields; loc} -> 
+    let fakeenv = Env.make_env [] [] in
+    let _, recordfields = List.fold_left
+    (
+      fun (fieldenv, fieldrecords) (Ast.FieldName {name; loc}, typ) -> 
+        let fn = Symbol.symbol name in
+        let lookupfn = Env.lookup_var_fun fieldenv fn in
+        (match lookupfn with
+        | Some _-> env.errors := !(env.errors) @ [Errors.DuplicateFieldName {name = name; loc}];
+          fieldenv, fieldrecords
+        | None -> 
+          let fieldtyp =
+          (match typ with
+          | Ast.Record {recordname = Ast.RecordName {name = namer; loc}} -> 
+            let lookuprec = Env.lookup_record env (Symbol.symbol namer) in
+            (match lookuprec with
+            | Some _ -> TAst.Record {recordname = TAst.RecordName {name = Symbol.symbol name}}
+            | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = namer; loc}];
+              TAst.ErrorType
+              )
+          | _ -> typecheck_typ typ
+          ) in
+          let rfield = TAst.FieldRecord {name = fn; typ = fieldtyp} in
+          let upfakeenv = Env.insert_local_decl fieldenv fn fieldtyp in
+          upfakeenv, rfield :: fieldrecords
+        )
+    ) (fakeenv, []) fields in
+    (*Recdecl is now correctly typechecked, add it to the real environment*)
+    RecDecl {recname = RecordName {name = (Symbol.symbol rcname)}; fields = recordfields}
+
+  
+
+(*let rcfields = List.fold_left(
+        fun acc (single_field, typ)
+          -> let fi = typecheck_field_record (single_field, typ) in 
+          fi :: acc) [] fields in *)
  
 let typecheck_prg_frag (env : Env.environment) (prg_frag : Ast.program_fragment) : TAst.program_fragment =
   match prg_frag with
-  | RecDecl rd -> typecheck_recdecl env rd
+  | RecDecl {recname = RecordName {name; _}; _} -> 
+     (* Here we should just do a lookup in the env and return the recdecl*)
+     let typed_recdecl = Env.lookup_record env (Symbol.symbol name) in
+     Option.get typed_recdecl (*should never error*)
   | FunDecl fd -> typecheck_function env fd
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
@@ -457,7 +493,21 @@ let typecheck_prog (prg : Ast.program) : TAst.program option =
 let initial_environment = Env.make_env LibraryFunctions.library_functions LibraryRecords.library_records in
 
   (*Collect all record names*)
-  let recordenv = List.fold_left(fun env rcrd -> collect_recdecl_names rcrd env) initial_environment prg in
+  let recordnameenv = List.fold_left(fun env rcrd -> collect_recdecl_names rcrd env) initial_environment prg in
+  (* Typecheck the records and store in the env*)
+  let recordenv = List.fold_left
+  (
+    fun env progfrag -> 
+     let upenv = 
+    (match progfrag with
+      | Ast.FunDecl _ -> env
+      | Ast.RecDecl ({recname = RecordName {name; _}; _} as rd) -> 
+        let typed_recdecl = typecheck_recdecl recordnameenv rd in
+        Env.insert_record env (Symbol.symbol name) typed_recdecl
+    ) in
+    upenv
+  ) initial_environment prg in
+
   (* Loop through all functions and check validity*)
   let funenv = List.fold_left (fun env func -> check_func_validity func env) recordenv prg in
   let lookformain = Env.lookup_var_fun funenv (Symbol.symbol "main") in 
@@ -475,11 +525,11 @@ let initial_environment = Env.make_env LibraryFunctions.library_functions Librar
       | Var _ -> failwith ("Should never happen")
     )
   ) ;
-  (* Typecheck functions with the function environment *)
+  (* Typecheck functions and recdecls with the funenv*)
   let typed_prog = List.fold_left 
   (
     fun fragments func ->
-     (typecheck_function funenv func) :: fragments
+     (typecheck_prg_frag funenv func) :: fragments
   ) [] prg
     in
   (*let tprog =
