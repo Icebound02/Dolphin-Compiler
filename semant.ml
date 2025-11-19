@@ -108,6 +108,46 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         | _ -> 
             typecheck_expr env expr lvltp, RetTyp ErrorType
     )
+  | Ast.Rcrd {rcrdtp = Ast.RecordName{name; _}; fields; loc} ->
+    let rcrd = Env.lookup_record env (Symbol.symbol name) in 
+  (
+    match rcrd with
+      | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = name; loc}];
+                TAst.Rcrd{rcrdtp = TAst.RecordName{name = Symbol.symbol name}; fields = []}, RetTyp TAst.ErrorType
+      | Some RecDecl{recname; fields = rcfields} -> 
+        let counter, typed_fields = List.fold_left
+        (
+          fun (ctr, typed_field) field -> 
+            let exp, f_name = 
+          (
+            match field with
+              | Ast.FieldName{name = field_name; _}, expr -> expr, field_name
+          ) in
+            let found = List.find_opt 
+            (
+              fun def_field -> 
+                (
+                  match def_field with
+                    | TAst.FieldRecord {name = fname; _} -> Symbol.name fname = f_name
+                ) 
+            ) rcfields in 
+            (
+              match found with
+              | None -> env.errors := !(env.errors) @ [Errors.FieldIsNotDeclaredInRecord {recordname = name; fieldname = f_name; loc = loc}];
+                (ctr, typed_field)
+              | Some FieldRecord{name = frcrd_name; typ = f_typ;} -> let texpr = typecheck_expr env exp (TAst.RetTyp f_typ) in
+              ctr+1, typed_field @ [(TAst.FieldRecord{name = frcrd_name; typ = f_typ}, texpr)]
+            )
+        ) (0, []) fields in
+        if counter <> (List.length rcfields) then (
+          env.errors := !(env.errors) @ [Errors.RecordFieldNotDefined {recordname = name; loc = loc}]; 
+          (TAst.Rcrd{rcrdtp = TAst.RecordName{name = Symbol.symbol name}; fields = []}, (TAst.RetTyp TAst.ErrorType)))
+          else 
+          TAst.Rcrd{rcrdtp = TAst.RecordName{name = Symbol.symbol name}; fields = typed_fields}, 
+              (TAst.RetTyp (TAst.Record{recordname = TAst.RecordName{name = Symbol.symbol name}}))
+      | _ -> failwith("Should never happen")   
+  )
+  
   | Ast.Call {fname = (Ident i); args = exprls; loc} -> 
       let f = Env.lookup_var_fun env (Symbol.symbol i.name) in 
             let tident = TAst.Ident {sym = Symbol.symbol i.name} in (* Convert the ident to a Typed ast ident*)
@@ -174,14 +214,14 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         let rcfrag = Env.lookup_record env name in
         let rc = (match rcfrag with
         | Some RecDecl rd -> rd
-        | _ -> failwith "Should never happen") in
+        | _ -> failwith ("Should never happen gg " ^ Symbol.name name)) in
         (*Lookup field in record, make sure it has it*)
         let field = List.find_opt
         (
           fun field -> 
           (
             match field with
-            | TAst.FieldRecord {name = frname; _}  -> frname == name
+            | TAst.FieldRecord {name = frname; _}  -> Symbol.name frname = fieldname
           )
         ) rc.fields in
         (match field with

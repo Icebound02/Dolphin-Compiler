@@ -1,13 +1,13 @@
-
 int main (){
-    var x = new hello{h = nil;};
-    var y : hello = new hello{h = x; y = x;};
-    var val = 5;
-    var g = val.h;
-    y.h = y;
-    return 5;
+    var y : hello = new hello{h = 2;};
+    var x = new h2{h = y;};
+    return (x.h);
 }
 
 record hello {
+    h : int;
+}
+
+record h2 {
     h : hello;
 }

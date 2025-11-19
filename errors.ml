@@ -26,6 +26,7 @@ type error =
 | InvalidRecordType of {name : string; loc : Location.location}
 | AccessingNonRecordField of {typ : TAst.rettyp; loc : Location.location}
 | FieldIsNotDeclaredInRecord of {recordname : string; fieldname : string; loc : Location.location}
+| RecordFieldNotDefined of {recordname : string; loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -98,3 +99,6 @@ let error_to_string err =
   | FieldIsNotDeclaredInRecord {recordname; fieldname; loc; _} ->
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "The field '%s' is not defined in record '%s' \n%s" fieldname recordname locstr
+  | RecordFieldNotDefined {recordname; loc} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "All record fields need to be defined in record '%s' \n%s" recordname locstr
