@@ -6,15 +6,22 @@ exception Unimplemented
 
 module TAst = TypedAst
 
-let typecheck_typ = function
+let typecheck_typ typ (env : Env.environment) = match typ with
 | Ast.Int _  -> TAst.Int
 | Ast.Bool _-> TAst.Bool
 | Ast.Str _ -> TAst.Str
+| Ast.Record {recordname = Ast.RecordName {name = name; loc}} -> 
+            let lookuprec = Env.lookup_record env (Symbol.symbol name) in
+            (match lookuprec with
+            | Some _ -> TAst.Record {recordname = TAst.RecordName {name = Symbol.symbol name}}
+            | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = name; loc}];
+              TAst.ErrorType
+              )
 | _ -> raise Unimplemented
 
-let typecheck_rettyp = function
+let typecheck_rettyp typ (env : Env.environment) = match typ with
 | Ast.Void _ -> TAst.Void
-| Ast.RetTyp typ -> TAst.RetTyp (typecheck_typ typ)
+| Ast.RetTyp typ -> TAst.RetTyp (typecheck_typ typ env)
 
 let typecheck_binop = function
 | Ast.Plus _-> TAst.Plus
@@ -206,7 +213,7 @@ let typecheck_single_declaration (decl : Ast.single_declaration) (env : Env.envi
     (
       match t with
       | Some typ -> 
-        let tTyp = typecheck_typ typ in let texpr = typecheck_expr env exp (RetTyp tTyp) in 
+        let tTyp = typecheck_typ typ env in let texpr = typecheck_expr env exp (RetTyp tTyp) in 
         Env.insert_local_decl env (Symbol.symbol id.name) tTyp, TAst.Declaration {name = (Ident {sym = Symbol.symbol id.name}); tp = tTyp; body = texpr}
       | None -> 
         let (texpr, typ) = infertype_expr env exp in 
@@ -349,10 +356,10 @@ and typecheck_statement_seq env stms : Env.environment * TAst.statement list =
    upenv, tstmtls
 
 (* Typecheck a single Ast param into a TAst param*)
-let typecheck_param (param : Ast.ident * Ast.typ) : TAst.param =
+let typecheck_param (param : Ast.ident * Ast.typ) (env : Env.environment) : TAst.param =
   match param with
   | (Ident {name; _}, typ) ->
-    Param {paramname = TAst.Ident {sym = Symbol.symbol name}; typ = typecheck_typ typ}
+    Param {paramname = TAst.Ident {sym = Symbol.symbol name}; typ = (typecheck_typ typ env)}
 
 (* Typecheck a list of params into a typed ast param list *)
 let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) list) : TAst.param list =
@@ -378,8 +385,8 @@ let typecheck_params (env : Env.environment) (params : (Ast.ident * Ast.typ) lis
         | None ->
           env
       ) in
-      let upvarenv = Env.insert_local_decl varenv paramname (typecheck_typ (snd param)) in
-       upvarenv, acc @ [(typecheck_param param)]
+      let upvarenv = Env.insert_local_decl varenv paramname (typecheck_typ (snd param) env) in
+       upvarenv, acc @ [(typecheck_param param env)]
   )
     (initvarenv,[]) params in
   (snd typed_params)
@@ -395,7 +402,7 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
       | None ->
         (*Update the environment*)
         let typed_params = typecheck_params env params in
-        let funtype = TAst.FunTyp {ret = typecheck_rettyp ret; params = typed_params} in
+        let funtype = TAst.FunTyp {ret = typecheck_rettyp ret env; params = typed_params} in
         Env.insert_local_func env funsym funtype
       | Some _ ->
         (* Add error to indicate that the function name already exists *)
@@ -407,11 +414,11 @@ let check_func_validity (func : Ast.program_fragment) (env : Env.environment) : 
 
 let typecheck_field_record (fieldname : Ast.fieldname * Ast.typ) (env : Env.environment) : TAst.recordfield = 
   match fieldname with
-  | FieldName{name; _}, typ -> TAst.FieldRecord{name = Symbol.symbol name; typ = typecheck_typ typ ;}
+  | FieldName{name; _}, typ -> TAst.FieldRecord{name = Symbol.symbol name; typ = typecheck_typ typ env ;}
 
 let collect_recdecl_names (recdecl : Ast.program_fragment) (env : Env.environment) : Env.environment =
     match recdecl with
-  | Ast.RecDecl{recname = RecordName{name; loc}; fields; _} -> 
+  | Ast.RecDecl{recname = RecordName{name; loc}; _} -> 
     let rcname = Symbol.symbol name in
     let rclookup = Env.lookup_record env rcname in 
     let upenv = (
@@ -430,7 +437,7 @@ let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.progr
   (  
   match func with
     | {ret; funname = Ident {name;_}; params; body; _} -> 
-      let typed_rettyp = (typecheck_rettyp ret) in
+      let typed_rettyp = (typecheck_rettyp ret env) in
       (* Update environment with the function parameter variables *)
       let upenv = List.fold_left 
       (
@@ -441,7 +448,7 @@ let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.progr
             | Ast.Ident {name;_} ->
               name
           ) in
-          Env.insert_local_decl env (Symbol.symbol paramname) (typecheck_typ (snd param))
+          Env.insert_local_decl env (Symbol.symbol paramname) (typecheck_typ (snd param) env)
       ) env params in
       let retupenv = {upenv with function_ret_type = typed_rettyp} in
       (* Typecheck the function body using the updated environment *)
@@ -474,7 +481,7 @@ let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.progr
  
 let typecheck_recdecl (env : Env.environment) (recdecl : Ast.recdecl) : TAst.program_fragment =
   match recdecl with
-  | {recname = RecordName {name = rcname; _}; fields; loc} -> 
+  | {recname = RecordName {name = rcname; _}; fields; _} -> 
     let fakeenv = Env.make_env [] [] in
     let _, recordfields = List.fold_left
     (
@@ -494,7 +501,7 @@ let typecheck_recdecl (env : Env.environment) (recdecl : Ast.recdecl) : TAst.pro
             | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = namer; loc}];
               TAst.ErrorType
               )
-          | _ -> typecheck_typ typ
+          | _ -> typecheck_typ typ env
           ) in
           let rfield = TAst.FieldRecord {name = fn; typ = fieldtyp} in
           let upfakeenv = Env.insert_local_decl fieldenv fn fieldtyp in
