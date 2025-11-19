@@ -40,3 +40,9 @@ let insert_local_func env sym funtype =
 (* lookup variables and functions. Note: it must first look for a local variable and if not found then look for a function. *)
 let lookup_var_fun env sym = 
   Sym.Table.find_opt sym env.vars_and_funs
+
+  let lookup_record env sym =
+    Sym.Table.find_opt sym env.recdecls
+
+let insert_record env sym recdecl =
+  {env with recdecls = Sym.Table.add sym recdecl env.recdecls}
