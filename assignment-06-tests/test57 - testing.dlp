@@ -1,13 +1,14 @@
 int main (){
     var y : hello = new hello{h = 2;};
-    var x = new h2{h = y;};
-    return (x.h);
+    var x = new h{hi = y; s = 2;};
+    return x.hi.h;
 }
 
 record hello {
     h : int;
 }
 
-record h2 {
-    h : hello;
+record h {
+    hi : hello;
+    s : int;
 }

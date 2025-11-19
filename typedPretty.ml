@@ -5,6 +5,8 @@ open TypedAst
 let typ_to_string = function
 | Int -> "int"
 | Bool -> "bool"
+| Str -> "string"
+| Record {recordname = RecordName {name}} -> Symbol.name name
 | ErrorType -> "'type error'"
 
 let rettyp_to_string = function

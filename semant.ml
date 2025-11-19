@@ -17,7 +17,7 @@ let typecheck_typ typ (env : Env.environment) = match typ with
             | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = name; loc}];
               TAst.ErrorType
               )
-| _ -> raise Unimplemented
+| _ -> failwith "Type not implemented"
 
 let typecheck_rettyp typ (env : Env.environment) = match typ with
 | Ast.Void _ -> TAst.Void
@@ -45,10 +45,16 @@ let get_expr_location = function
 | Ast.BinOp {loc; _} -> loc
 | Ast.UnOp {loc; _} -> loc
 | Ast.Lval (Var (Ident {loc; _})) -> loc
+| Ast.Lval (Fld {loc; _}) -> loc
+| Ast.Lval (Idx {loc; _}) -> loc
 | Ast.Assignment {loc; _} -> loc
 | Ast.Call {loc; _} -> loc
 | Ast.CommaExpr {loc; _} -> loc
-| _ -> raise Unimplemented
+| Ast.Rcrd {loc; _} -> loc
+| Ast.LengthOf {loc; _} -> loc
+| Ast.Nil {loc;_} -> loc
+| Ast.Arr {loc; _} -> loc
+| _ -> failwith "expr_location not implemented yet"
 
 (* should return a pair of a typed expression and its inferred type. you can/should use typecheck_expr inside infertype_expr. *)
 let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
@@ -114,7 +120,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
     match rcrd with
       | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = name; loc}];
                 TAst.Rcrd{rcrdtp = TAst.RecordName{name = Symbol.symbol name}; fields = []}, RetTyp TAst.ErrorType
-      | Some RecDecl{recname; fields = rcfields} -> 
+      | Some RecDecl{recname = RecordName{name = record_name}; fields = rcfields} -> 
         let counter, typed_fields = List.fold_left
         (
           fun (ctr, typed_field) field -> 
@@ -214,7 +220,7 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         let rcfrag = Env.lookup_record env name in
         let rc = (match rcfrag with
         | Some RecDecl rd -> rd
-        | _ -> failwith ("Should never happen gg " ^ Symbol.name name)) in
+        | _ -> failwith ("Should never happen")) in
         (*Lookup field in record, make sure it has it*)
         let field = List.find_opt
         (
@@ -537,7 +543,7 @@ let typecheck_recdecl (env : Env.environment) (recdecl : Ast.recdecl) : TAst.pro
           | Ast.Record {recordname = Ast.RecordName {name = namer; loc}} -> 
             let lookuprec = Env.lookup_record env (Symbol.symbol namer) in
             (match lookuprec with
-            | Some _ -> TAst.Record {recordname = TAst.RecordName {name = Symbol.symbol name}}
+            | Some _ -> TAst.Record {recordname = TAst.RecordName {name = Symbol.symbol namer}}
             | None -> env.errors := !(env.errors) @ [Errors.InvalidRecordType {name = namer; loc}];
               TAst.ErrorType
               )
