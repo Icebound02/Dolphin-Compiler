@@ -24,6 +24,8 @@ type error =
 | DuplicateRecordName of {name : string; loc : Location.location}
 | DuplicateFieldName of {name : string; loc : Location.location}
 | InvalidRecordType of {name : string; loc : Location.location}
+| AccessingNonRecordField of {typ : TAst.rettyp; loc : Location.location}
+| FieldIsNotDeclaredInRecord of {recordname : string; fieldname : string; loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -90,3 +92,9 @@ let error_to_string err =
   | InvalidRecordType {name; loc; _} ->
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "No record with name '%s' is defined \n%s" name locstr
+  | AccessingNonRecordField {typ; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Attempt to access a field from a non-record type '%s'\n%s" (TPretty.rettyp_to_string typ) locstr
+  | FieldIsNotDeclaredInRecord {recordname; fieldname; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "The field '%s' is not defined in record '%s' \n%s" fieldname recordname locstr

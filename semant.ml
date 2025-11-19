@@ -159,6 +159,38 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         | None -> 
           TAst.Var {ident = (Ident {sym = Symbol.symbol i.name}); tp = ErrorType}, RetTyp ErrorType
     )
+  | Fld {rcrd; field = FieldName {name = fieldname; _}; loc} ->
+    (*Infertype of record expr*)
+    let typed_record, typ = infertype_expr env rcrd in
+    (match typ with
+      | TAst.RetTyp (TAst.Record {recordname = RecordName {name}}) -> 
+        let rcfrag = Env.lookup_record env name in
+        let rc = (match rcfrag with
+        | Some RecDecl rd -> rd
+        | _ -> failwith "Should never happen") in
+        (*Lookup field in record, make sure it has it*)
+        let field = List.find_opt
+        (
+          fun field -> 
+          (
+            match field with
+            | TAst.FieldRecord {name = frname; _}  -> frname == name
+          )
+        ) rc.fields in
+        (match field with
+        | Some (TAst.FieldRecord {typ = ftyp; _}) -> 
+          TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ftyp}}, RetTyp ftyp
+        | None -> 
+          env.errors := !(env.errors) @ [Errors.FieldIsNotDeclaredInRecord {recordname = Symbol.name name; fieldname = fieldname; loc}];
+          TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}}, RetTyp ErrorType
+        )
+      | _ ->
+        env.errors := !(env.errors) @ [Errors.AccessingNonRecordField {typ = typ; loc}];
+        TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}}, RetTyp ErrorType
+    )
+    
+  | _ -> raise Unimplemented
+
 (* checks that an expression has the required type tp by inferring the type and comparing it to tp. *)
 and typecheck_expr (env : Env.environment) expr (tp:TAst.rettyp) : TAst.expr =
   let texpr, texprtp = infertype_expr env expr in
