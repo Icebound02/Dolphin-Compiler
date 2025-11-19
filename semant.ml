@@ -396,7 +396,6 @@ let collect_recdecl_names (recdecl : Ast.program_fragment) (env : Env.environmen
     upenv
   | _ -> env
 
-
 let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.program_fragment =
   let typed_func = 
   (  
@@ -447,6 +446,10 @@ let typecheck_function (env : Env.environment) (func : Ast.fundecl) : TAst.progr
 let typecheck_recdecl (env : Env.environment) (recdecl : Ast.recdecl) : TAst.program_fragment =
 raise Unimplemented
  
+let typecheck_prg_frag (env : Env.environment) (prg_frag : Ast.program_fragment) : TAst.program_fragment =
+  match prg_frag with
+  | RecDecl rd -> typecheck_recdecl env rd
+  | FunDecl fd -> typecheck_function env fd
 
 (* should check that the program (sequence of statements) ends in a return statement and make sure that all statements are valid as described in the assignment. Should use typecheck_statement_seq. *)
 let typecheck_prog (prg : Ast.program) : TAst.program option = 
