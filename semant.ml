@@ -72,10 +72,10 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
           let ltexpr, ltype = infertype_expr env lexpr in
           let rtexpr, rtype = infertype_expr env rexpr in 
           (match (ltype, rtype) with
-          | RetTyp Int, RetTyp Int | RetTyp Str, RetTyp Str -> 
-            TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
-          | _ -> env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
-                    TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType
+            | RetTyp Int, RetTyp Int | RetTyp Str, RetTyp Str -> 
+              TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
+            | _ -> env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
+                      TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType
           )
         | Eq {loc}| NEq {loc}-> 
           let (ltexpr, ltype) = infertype_expr env lexpr in 
@@ -83,6 +83,12 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
             (match (ltype, rtype) with
               | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool | RetTyp Str, RetTyp Str-> 
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
+              | (RetTyp Record {recordname = RecordName {name = record1}}), (RetTyp Record {recordname = RecordName {name = record2}}) ->
+                if record1 = record2 then
+                  (TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool)
+                else
+                  (env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
+                    TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
               | _ -> 
                     env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)

@@ -1,6 +1,6 @@
-int main (){
+/*int main (){
     var y : hello = new hello{h = 2;};
-    var x = new h{hi = y; s = 2;};
+    var x = new h{s = 2; hi = y; };
     return x.hi.h;
 }
 
@@ -11,4 +11,20 @@ record hello {
 record h {
     hi : hello;
     s : int;
+}*/
+
+/* valid program; returns 1 */
+record Tuple { x: int; y : int ; } 
+
+int main () {
+    var a:Tuple = new Tuple { x = 0; y = 1;};
+    var b:Tuple = new Tuple { x = 0; y = 1;};
+    var c = a;
+    if (b == c) {
+        return 0;
+    }
+    if (a == c) {
+        return 1;
+    }   
+    return 2;
 }
