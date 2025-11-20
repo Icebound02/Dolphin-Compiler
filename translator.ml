@@ -35,6 +35,22 @@ let lookup_operand env sym =
 let lookup_string env sym =
   Symbol.Table.find sym env.strings
 
+let lookup_record env sym =
+  Symbol.Table.find sym env.records
+
+let lookup_field_index (field_sym : Symbol.symbol) (fields : (Symbol.symbol * int * Ll.ty) list) : int =
+  let f = List.find_opt
+    (
+      fun field -> 
+        (match field with
+          | (sym, _, _) -> 
+              sym == field_sym
+        )
+    ) fields in
+  (match f with
+  | Some (_, idx, _) -> idx
+  | None -> failwith "should never happen")
+      
 
 let translate_typ = function
  | TAst.Int -> Ll.I64
