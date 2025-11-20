@@ -212,7 +212,36 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
         add_insn (None, Ll.Store (ty, rexpop, op))
       ] in
     rexpins @ ins, rexpop (*Returns the lval operand*)
-  | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
+    | TAst.Rcrd {rcrdtp = TAst.RecordName{name; }; fields} ->
+      let recname = Symbol.symbol ( record_prefix ^ (Symbol.name name) )in
+      let rc = lookup_record env recname in
+      let sizeptrx = fresh_variable_gen() in
+      let size = fresh_variable_gen() in
+      let record_ptr = fresh_variable_gen() in
+      let size_ins = [
+        add_insn(Some sizeptrx, Ll.Gep(Ll.Namedt recname, Ll.Null, [Ll.IConst32 1l]));
+        add_insn(Some size, Ll.Ptrtoint(Ll.Id sizeptrx, Ll.I32));
+        add_insn(Some record_ptr, Ll.Call(Ll.Ptr, Ll.Gid(Symbol.symbol "allocate_record"), [Ll.I32, Ll.Id size]))
+      ] in
+      let field_ins = List.fold_left(
+        fun ins field -> 
+          ( 
+              match field with
+            | (TAst.FieldRecord{name = fname; typ = ftyp}, expr) ->
+              let exp_ins, op = translate_expr env expr in
+              let idx = lookup_field_index fname rc in
+              let ptr_access_x = fresh_variable_gen() in
+              let access_ins = 
+              [
+                add_insn(Some ptr_access_x, Ll.Gep(Ll.Namedt recname, Ll.Id record_ptr, [Ll.IConst32 0l; Ll.IConst32 (Int32.of_int idx)]));
+                add_insn(None, Ll.Store(translate_typ ftyp, op, Ll.Id ptr_access_x))
+              ] in
+               exp_ins @ ins @ access_ins
+          )
+      ) [] fields in
+      size_ins @ field_ins, Ll.Id record_ptr
+
+    | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let translated_sym, _ = lookup_operand env sym in
     let var = 
     (
@@ -623,16 +652,16 @@ let translate_recdecl (recdecl : TAst.recdecl) (env : environment) : environment
   match recdecl with
   | {recname = RecordName {name}; fields} -> 
     let rec_name = Symbol.symbol (record_prefix ^ (Symbol.name name)) in
-    let _, envfields, rec_types = List.fold_left 
+    let _, envfields, rec_types = List.fold_right 
       (
-        fun (ctr, fieldsacc, rectypes) f -> 
+        fun f (ctr, fieldsacc, rectypes) -> 
           (match f with
             | TAst.FieldRecord {name; typ} -> 
               let lltyp = translate_typ typ in
               let field = name, ctr, lltyp in
-              ctr+1, field :: fieldsacc, [lltyp] @ rectypes 
+              ctr+1, field :: fieldsacc,  rectypes @ [lltyp]
           )
-      ) (0, [], []) fields in
+      )  fields (0, [], []) in
     let upenv = insert_record env rec_name envfields in
     upenv, (rec_name, Ll.Struct rec_types)
 

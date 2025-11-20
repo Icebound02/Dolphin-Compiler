@@ -29,9 +29,11 @@ int main () {
     return 2;
 }*/
 
-record t {val : int; istrue : bool;}
+record T1 { x: int; gg: bool;}
+record T2 { y: int; t1 : T1;}
 
 int main () {
-    var x = new t {val = 5; istrue = false;};
+    var t1 = new T1{x = 1; gg = true;};
+    var t2 = new T2{y = 10; t1 = t1;};
     return 1;
 }
