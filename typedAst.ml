@@ -44,7 +44,7 @@ type expr =
 and lval =
 | Var of {ident : ident; tp : typ}
 | Idx of {arr : expr; index : expr; tp : typ}
-| Fld of {rcrd : expr; field : recordfield}
+| Fld of {rcrd : expr; field : recordfield; rcrdname : recordname}
 
 type single_declaration = Declaration of {name : ident; tp : typ; body : expr}
 

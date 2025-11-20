@@ -14,7 +14,7 @@ record h {
 }*/
 
 /* valid program; returns 1 */
-/*record Tuple { x: int; y : int ; } 
+record Tuple { x: int; y : int ; } 
 
 int main () {
     var a:Tuple = new Tuple { x = 0; y = 1;};
@@ -27,13 +27,13 @@ int main () {
         return 1;
     }   
     return 2;
-}*/
+}
 
-record T1 { x: int; gg: bool;}
+/*record T1 { x: int; gg: bool;}
 record T2 { y: int; t1 : T1;}
 
 int main () {
     var t1 = new T1{x = 1; gg = true;};
     var t2 = new T2{y = 10; t1 = t1;};
-    return 1;
-}
+    return t2.t1.x;
+} */

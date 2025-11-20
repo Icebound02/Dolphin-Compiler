@@ -1,5 +1,4 @@
-@string_literal_x1 = global { i64, [5 x i8] } {i64 5, [5 x i8] c"hello"}
-@string_literal_x0 = global { i64, [1 x i8] } {i64 1, [1 x i8] c"f"}
+%dolphin_record_Tuple = type { i64, i64 }
 
 declare ptr @bytes_array_to_string(ptr)
 declare ptr @string_to_bytes_array(ptr)
@@ -41,26 +40,47 @@ declare void @report_error_array_index_out_of_bounds()
 declare void @report_error_nil_access()
 declare void @report_error_division_by_zero()
 
-define void @dolphin_output_strings (ptr %arg_str) {
- %x9 = alloca ptr
- store ptr %arg_str, ptr %x9
- ret void
-x10:
- ret void
-}
-
 define i64 @dolphin_main () {
- %x4 = alloca i64
- %x3 = alloca ptr
- %x2 = alloca ptr
- store ptr @string_literal_x1, ptr %x2
- store ptr @string_literal_x0, ptr %x3
- %x6 = load ptr, ptr %x3
- %x5 = call i64 @ascii_ord (ptr %x6)
- store i64 %x5, ptr %x4
- %x7 = load i64, ptr %x4
- call void @print_integer (i64 %x7)
+ %x12 = alloca ptr
+ %x6 = alloca ptr
+ %x0 = alloca ptr
+ %x1 = getelementptr %dolphin_record_Tuple, ptr null, i32 1
+ %x2 = ptrtoint ptr %x1 to i32
+ %x3 = call ptr @allocate_record (i32 %x2)
+ %x4 = getelementptr %dolphin_record_Tuple, ptr %x3, i32 0, i32 0
+ store i64 0, ptr %x4
+ %x5 = getelementptr %dolphin_record_Tuple, ptr %x3, i32 0, i32 1
+ store i64 1, ptr %x5
+ store ptr %x3, ptr %x0
+ %x7 = getelementptr %dolphin_record_Tuple, ptr null, i32 1
+ %x8 = ptrtoint ptr %x7 to i32
+ %x9 = call ptr @allocate_record (i32 %x8)
+ %x10 = getelementptr %dolphin_record_Tuple, ptr %x9, i32 0, i32 0
+ store i64 0, ptr %x10
+ %x11 = getelementptr %dolphin_record_Tuple, ptr %x9, i32 0, i32 1
+ store i64 1, ptr %x11
+ store ptr %x9, ptr %x6
+ %x13 = load ptr, ptr %x0
+ store ptr %x13, ptr %x12
+ %x17 = load ptr, ptr %x6
+ %x18 = load ptr, ptr %x12
+ %x19 = icmp eq ptr %x17, %x18
+ br i1 %x19, label %x15, label %x16
+x15:
+ ret i64 0
+x14:
+ br label %x16
+x16:
+ %x23 = load ptr, ptr %x0
+ %x24 = load ptr, ptr %x12
+ %x25 = icmp eq ptr %x23, %x24
+ br i1 %x25, label %x21, label %x22
+x21:
  ret i64 1
-x8:
+x20:
+ br label %x22
+x22:
+ ret i64 2
+x26:
  unreachable
 }

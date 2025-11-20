@@ -44,7 +44,7 @@ let lookup_field_index (field_sym : Symbol.symbol) (fields : (Symbol.symbol * in
       fun field -> 
         (match field with
           | (sym, _, _) -> 
-              sym == field_sym
+              sym = field_sym
         )
     ) fields in
   (match f with
@@ -90,11 +90,14 @@ let rec type_of_expr = function
   | TAst.UnOp {tp; _} -> TAst.RetTyp tp
   | TAst.Lval lvl -> type_of_lval lvl
   | TAst.Assignment {tp; _} -> TAst.RetTyp tp
+  | TAst.Rcrd {rcrdtp; _} -> TAst.RetTyp (TAst.Record{recordname = rcrdtp})
   | TAst.Call {tp; _} -> tp
   | TAst.CommaExpr {tp; _} -> tp
   | _ -> raise Unimplemented
 and type_of_lval = function
   | TAst.Var {tp; _} -> TAst.RetTyp tp
+  | TAst.Fld{field = TAst.FieldRecord{typ; _}; _} -> 
+    TAst.RetTyp typ
   | _ -> raise Unimplemented
 
 let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
@@ -204,6 +207,20 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let op, ty = lookup_operand env sym in
     let loadins = add_insn (Some x, Ll.Load (ty, op)) in
     [loadins], Ll.Id x
+  | TAst.Lval (Fld {rcrd = rc; field = TAst.FieldRecord{name = fname; typ}; rcrdname = TAst.RecordName{name = rname;}}) -> 
+      let exp_ins, op = translate_expr env rc in
+      let rcrd_name = Symbol.symbol (record_prefix ^ Symbol.name rname) in
+      let record_fields = lookup_record env rcrd_name in
+      let idx = lookup_field_index fname record_fields in
+      let field_ptr = fresh_variable_gen() in
+      let retop = fresh_variable_gen() in
+      let access_ins = 
+        [
+          add_insn(Some field_ptr, Ll.Gep(Ll.Namedt rcrd_name, op, [Ll.IConst32 0l; Ll.IConst32 (Int32.of_int idx)]));
+          add_insn(Some retop, Ll.Load(translate_typ typ, Ll.Id field_ptr))
+        ] in
+      exp_ins @ access_ins, Ll.Id retop 
+
   | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; _} -> 
     let op, ty = lookup_operand env sym in
     let rexpins, rexpop = translate_expr env rexp in

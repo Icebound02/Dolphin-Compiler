@@ -238,14 +238,14 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         ) rc.fields in
         (match field with
         | Some (TAst.FieldRecord {typ = ftyp; _}) -> 
-          TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ftyp}}, RetTyp ftyp
+          TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ftyp}; rcrdname = TAst.RecordName{name = name;}}, RetTyp ftyp
         | None -> 
           env.errors := !(env.errors) @ [Errors.FieldIsNotDeclaredInRecord {recordname = Symbol.name name; fieldname = fieldname; loc}];
-          TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}}, RetTyp ErrorType
+          TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}; rcrdname = TAst.RecordName{name = name;}}, RetTyp ErrorType
         )
       | _ ->
         env.errors := !(env.errors) @ [Errors.AccessingNonRecordField {typ = typ; loc}];
-        TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}}, RetTyp ErrorType
+        TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}; rcrdname = TAst.RecordName{name = Symbol.symbol "no_name_johnny";}}, RetTyp ErrorType
     )
     
   | _ -> raise Unimplemented
