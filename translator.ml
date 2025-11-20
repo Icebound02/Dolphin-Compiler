@@ -8,6 +8,7 @@ module StringSet = Set.Make(String)
 let function_prefix = "dolphin_"
 let arg_prefix = "arg_" 
 let string_prefix = "string_literal_"
+let record_prefix = "dolphin_record_"
 let ctr = ref 0
 
 let rst = fun ctr -> ctr := 0
@@ -15,13 +16,17 @@ let inc = fun ctr -> ctr := !ctr + 1 ; !ctr - 1
 
 let fresh_variable_gen () : Symbol.symbol = Symbol.symbol ("x" ^ string_of_int (inc ctr))
 
-type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t ; 
+type environment = { id : (Ll.operand * Ll.ty) Symbol.Table.t ;
+                     records : ((Symbol.symbol * int * Ll.ty) list) Symbol.Table.t ; (* id * index * typ *)
                      loop_labels : (Ll.lbl * Ll.lbl) option ;
                      strings : Ll.operand Symbol.Table.t
                    }
 
 let insert_decl env sym (x, ty) =
   {env with id = Symbol.Table.add sym ((Ll.Id x), ty) env.id}
+
+let insert_record (env : environment) (sym : Symbol.symbol) (fields : ((Symbol.symbol * int * Ll.ty) list)) : environment =
+  {env with records = Symbol.Table.add sym (fields) env.records}
 
 let insert_func env sym (x, ty) =
   {env with id = Symbol.Table.add sym ((Ll.Gid x), ty) env.id}
@@ -35,6 +40,7 @@ let translate_typ = function
  | TAst.Int -> Ll.I64
  | TAst.Bool -> Ll.I1
  | TAst.Str -> Ll.Ptr
+ | TAst.Record _ -> Ll.Ptr
  | _ -> failwith ("AST type should never be ErrorType")
 
 let translate_rettyp = function
@@ -450,7 +456,7 @@ let get_public_func_list () =
     ]
 let create_initial_environment : environment =
   let pubfunclist = get_public_func_list () in
-  let emptyenv = {id = Symbol.Table.empty; loop_labels = None ; strings = Symbol.Table.empty} in
+  let emptyenv = {id = Symbol.Table.empty; loop_labels = None ; strings = Symbol.Table.empty; records = Symbol.Table.empty} in
   let init_env = List.fold_left
   (
     fun env func -> 
@@ -460,9 +466,9 @@ let create_initial_environment : environment =
       upenv 
   ) emptyenv pubfunclist in
   init_env
-let translate_fundecl (prog_frag : TAst.program_fragment) (env : environment): Ll.gid * Ll.fdecl = 
-  match prog_frag with
-  | FunDecl {funname = Ident {sym}; funtyp = FunTyp {ret; params} ; body} -> 
+let translate_fundecl (fundecl : TAst.fundecl) (env : environment): Ll.gid * Ll.fdecl = 
+  match fundecl with
+  |  {funname = Ident {sym}; funtyp = FunTyp {ret; params} ; body} -> 
     let gid = Symbol.symbol (function_prefix ^ (Symbol.name sym)) in
     let fparamstyp, label_params, upenv, alloc_store_ins = List.fold_right
     (
@@ -503,33 +509,34 @@ let update_func_env (prog_frag : TAst.program_fragment) (env : environment) : en
   match prog_frag with
   | FunDecl {funname = Ident {sym}; funtyp = FunTyp {ret; _} ; _} ->
     insert_func env sym (Symbol.symbol (function_prefix ^ (Symbol.name sym)), (translate_rettyp ret))
+  | _ -> env
 
 let rec get_string_from_expr(exp : TAst.expr) (string_set : StringSet.t) : StringSet.t = 
-match exp with
-| String {string = s} -> StringSet.add s string_set
-| BinOp {left; right; _} -> let up_string_set1 = get_string_from_expr left string_set in
-                          let up_string_set2 = get_string_from_expr right string_set in
-                          StringSet.union up_string_set1 up_string_set2
-| UnOp {operand; _} -> get_string_from_expr operand string_set
-| LengthOf {expr; _} -> get_string_from_expr expr string_set
-| Lval lvl -> (match lvl with
-  | Var _ -> string_set
-  | Idx {arr; index; _} ->  let up_string_set1 = get_string_from_expr arr string_set in
-                          let up_string_set2 = get_string_from_expr index string_set in
-                          StringSet.union up_string_set1 up_string_set2
-  | Fld {rcrd; _} -> get_string_from_expr rcrd string_set)
-| Rcrd {fields; _} -> let up_string_set = List.fold_left(fun ss field ->
-  get_string_from_expr (snd field) ss
-  ) string_set fields in 
-  up_string_set
-| Call {args; _} -> let up_string_set = List.fold_left(
-  fun ss arg -> 
-    get_string_from_expr arg ss) string_set args in
+  match exp with
+  | String {string = s} -> StringSet.add s string_set
+  | BinOp {left; right; _} -> let up_string_set1 = get_string_from_expr left string_set in
+                            let up_string_set2 = get_string_from_expr right string_set in
+                            StringSet.union up_string_set1 up_string_set2
+  | UnOp {operand; _} -> get_string_from_expr operand string_set
+  | LengthOf {expr; _} -> get_string_from_expr expr string_set
+  | Lval lvl -> (match lvl with
+    | Var _ -> string_set
+    | Idx {arr; index; _} ->  let up_string_set1 = get_string_from_expr arr string_set in
+                            let up_string_set2 = get_string_from_expr index string_set in
+                            StringSet.union up_string_set1 up_string_set2
+    | Fld {rcrd; _} -> get_string_from_expr rcrd string_set)
+  | Rcrd {fields; _} -> let up_string_set = List.fold_left(fun ss field ->
+    get_string_from_expr (snd field) ss
+    ) string_set fields in 
     up_string_set
-| CommaExpr {left; right; _} -> let up_string_set1 = get_string_from_expr left string_set in
-                          let up_string_set2 = get_string_from_expr right string_set in
-                          StringSet.union up_string_set1 up_string_set2
-| _ -> string_set
+  | Call {args; _} -> let up_string_set = List.fold_left(
+    fun ss arg -> 
+      get_string_from_expr arg ss) string_set args in
+      up_string_set
+  | CommaExpr {left; right; _} -> let up_string_set1 = get_string_from_expr left string_set in
+                            let up_string_set2 = get_string_from_expr right string_set in
+                            StringSet.union up_string_set1 up_string_set2
+  | _ -> string_set
 
 let get_string_from_decl_block (db : TAst.declaration_block) (string_set : StringSet.t) : StringSet.t =
   (match db with
@@ -543,57 +550,77 @@ let get_string_from_decl_block (db : TAst.declaration_block) (string_set : Strin
       )
 
 let rec get_strings_from_stmt(stm : TAst.statement) (string_set : StringSet.t) : StringSet.t =
-match stm with
-| VarDeclStm db -> get_string_from_decl_block db string_set
-| ExprStm {expr;} -> if Option.is_some expr then
-  let exp = Option.get expr in
-  get_string_from_expr exp string_set else string_set
-| IfThenElseStm {cond; thbr; elbro} -> let up_string_set1 = get_string_from_expr cond string_set in
-                                       let up_string_set2 = get_strings_from_stmt thbr string_set in
-                                       let up_string_set3 = if Option.is_some elbro then
-                                        get_strings_from_stmt stm string_set else string_set in
-                                        StringSet.union (StringSet.union up_string_set1 up_string_set2) up_string_set3
-| WhileStm {cond; body} -> let up_string_set1 = get_string_from_expr cond string_set in
-                           let up_string_set2 = get_strings_from_stmt body string_set in
-                           StringSet.union up_string_set1 up_string_set2 
-| ForStm {init; cond; body; update} -> let up_string_set1 = if Option.is_some init then 
-  let init_v = Option.get init in
-   (match init_v with
-    | FIDecl db -> get_string_from_decl_block db string_set
-    | FIExpr exp -> get_string_from_expr exp string_set)
+  match stm with
+  | VarDeclStm db -> get_string_from_decl_block db string_set
+  | ExprStm {expr;} -> if Option.is_some expr then
+    let exp = Option.get expr in
+    get_string_from_expr exp string_set else string_set
+  | IfThenElseStm {cond; thbr; elbro} -> let up_string_set1 = get_string_from_expr cond string_set in
+                                        let up_string_set2 = get_strings_from_stmt thbr string_set in
+                                        let up_string_set3 = if Option.is_some elbro then
+                                          get_strings_from_stmt stm string_set else string_set in
+                                          StringSet.union (StringSet.union up_string_set1 up_string_set2) up_string_set3
+  | WhileStm {cond; body} -> let up_string_set1 = get_string_from_expr cond string_set in
+                            let up_string_set2 = get_strings_from_stmt body string_set in
+                            StringSet.union up_string_set1 up_string_set2 
+  | ForStm {init; cond; body; update} -> let up_string_set1 = if Option.is_some init then 
+    let init_v = Option.get init in
+    (match init_v with
+      | FIDecl db -> get_string_from_decl_block db string_set
+      | FIExpr exp -> get_string_from_expr exp string_set)
+      else string_set in
+    let up_string_set2 = if Option.is_some cond then 
+      let cond_v = Option.get cond in
+      get_string_from_expr cond_v string_set 
+      else string_set in
+    let up_string_set3 = if Option.is_some update then 
+      let update_v = Option.get update in
+      get_string_from_expr update_v string_set 
     else string_set in
-  let up_string_set2 = if Option.is_some cond then 
-    let cond_v = Option.get cond in
-    get_string_from_expr cond_v string_set 
-    else string_set in
-  let up_string_set3 = if Option.is_some update then 
-    let update_v = Option.get update in
-    get_string_from_expr update_v string_set 
-  else string_set in
-  let up_string_set4 = get_strings_from_stmt body string_set in
-  (StringSet.union
+    let up_string_set4 = get_strings_from_stmt body string_set in
     (StringSet.union
       (StringSet.union
-        up_string_set4 up_string_set3) up_string_set2) up_string_set1)
-| CompoundStm  {stms} -> let up_string_set = List.fold_left(
-                          fun ss stm ->
-                            get_strings_from_stmt stm ss) string_set stms in
-                            up_string_set 
-| ReturnStm {ret;} -> let up_string_set = if Option.is_some ret then
-                      let ret_v = Option.get ret in 
-                      get_string_from_expr ret_v string_set else
-                      string_set in
-                      up_string_set
-| _ -> string_set
+        (StringSet.union
+          up_string_set4 up_string_set3) up_string_set2) up_string_set1)
+  | CompoundStm  {stms} -> let up_string_set = List.fold_left(
+                            fun ss stm ->
+                              get_strings_from_stmt stm ss) string_set stms in
+                              up_string_set 
+  | ReturnStm {ret;} -> let up_string_set = if Option.is_some ret then
+                        let ret_v = Option.get ret in 
+                        get_string_from_expr ret_v string_set else
+                        string_set in
+                        up_string_set
+  | _ -> string_set
 
 let get_strings_from_funs(prog_frag : TAst.program_fragment) (string_set : StringSet.t) : StringSet.t =
-match prog_frag with
-| FunDecl {body; _} -> let up_string_set = List.fold_left(
-    fun env stmt -> get_strings_from_stmt stmt env
-  ) string_set body in up_string_set
-| _ -> raise Unimplemented
+  match prog_frag with
+  | FunDecl {body; _} -> let up_string_set = List.fold_left(
+      fun env stmt -> get_strings_from_stmt stmt env
+    ) string_set body in up_string_set
+  | RecDecl _-> string_set
 
-    let translate_prog (prog : TAst.program) : Ll.prog = 
+
+
+let translate_recdecl (recdecl : TAst.recdecl) (env : environment) : environment * (Symbol.symbol * Ll.ty) =
+  (* Updates the environment with the recdecl and returns it along with a tdecl*)
+  match recdecl with
+  | {recname = RecordName {name}; fields} -> 
+    let rec_name = Symbol.symbol (record_prefix ^ (Symbol.name name)) in
+    let _, envfields, rec_types = List.fold_left 
+      (
+        fun (ctr, fieldsacc, rectypes) f -> 
+          (match f with
+            | TAst.FieldRecord {name; typ} -> 
+              let lltyp = translate_typ typ in
+              let field = name, ctr, lltyp in
+              ctr+1, field :: fieldsacc, [lltyp] @ rectypes 
+          )
+      ) (0, [], []) fields in
+    let upenv = insert_record env rec_name envfields in
+    upenv, (rec_name, Ll.Struct rec_types)
+
+let translate_prog (prog : TAst.program) : Ll.prog = 
   (*foldleft on program -> call translate_fundecl*)
   (* emptyenv contains all external functions *)
   let emptyenv = create_initial_environment in
@@ -625,14 +652,31 @@ match prog_frag with
   (
     fun env frag -> update_func_env frag env
   ) string_empty_env prog in
+
+  let recordenvironment, tdecls = List.fold_left
+  (
+      fun (env, tdecls) frag -> 
+        (
+          match frag with
+          | TAst.RecDecl rd -> 
+            let upenv, tdecl = translate_recdecl rd env in
+            upenv, tdecl :: tdecls 
+          | _ -> env, tdecls
+        ) 
+  ) (initenvironment, []) prog in
+
   (* Generate all function declarations and their body*)
   let functiondecls = List.fold_left 
   (
-    fun acc frag -> (translate_fundecl frag initenvironment) :: acc
+    fun acc frag -> 
+      (match frag with
+        | TAst.FunDecl fd -> (translate_fundecl fd recordenvironment) :: acc
+        | RecDecl _ -> acc
+      )
   ) [] prog in
   let pubfuncs = get_public_func_list () in
   {
-    tdecls = [] ;
+    tdecls = tdecls ;
     extgdecls = [] ;
     gdecls = gdecls ;
     extfuns = pubfuncs @ [
