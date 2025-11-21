@@ -66,7 +66,7 @@ typ:
     | BOOL {Bool {loc = make_location ($startpos, $endpos)}}
     | STRING {Str{loc = make_location ($startpos, $endpos)}}
     | BYTE {Byte{loc = make_location ($startpos, $endpos)}}
-    | RBRACE tp = typ LBRACE {Array{typ = tp; loc = make_location ($startpos, $endpos)}}
+    | LBRACE tp = typ RBRACE {Array{typ = tp; loc = make_location ($startpos, $endpos)}}
     | rname = IDENT {Record{recordname = RecordName{name = rname; loc = make_location ($startpos, $endpos) }}}
 
 rettyp:

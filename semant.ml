@@ -6,10 +6,11 @@ exception Unimplemented
 
 module TAst = TypedAst
 
-let typecheck_typ typ (env : Env.environment) = match typ with
+let rec typecheck_typ typ (env : Env.environment) = match typ with
 | Ast.Int _  -> TAst.Int
 | Ast.Bool _-> TAst.Bool
 | Ast.Str _ -> TAst.Str
+| Ast.Array {typ; _} -> TAst.Array {typ =  (typecheck_typ typ env)}; 
 | Ast.Record {recordname = Ast.RecordName {name = name; loc}} -> 
             let lookuprec = Env.lookup_record env (Symbol.symbol name) in
             (match lookuprec with
@@ -81,14 +82,12 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
           let (ltexpr, ltype) = infertype_expr env lexpr in 
           let (rtexpr, rtype) = infertype_expr env rexpr in 
             (match (ltype, rtype) with
-              | RetTyp Int, RetTyp Int | RetTyp Bool, RetTyp Bool | RetTyp Str, RetTyp Str-> 
-                    TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool
-              | (RetTyp Record {recordname = RecordName {name = record1}}), (RetTyp Record {recordname = RecordName {name = record2}}) ->
-                if record1 = record2 then
+              | RetTyp r1, RetTyp r2 ->
+                (if r1 = r2 then 
                   (TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = TAst.Bool}, RetTyp Bool)
                 else
                   (env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
-                    TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
+                    TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType))
               | _ -> 
                     env.errors := !(env.errors) @ [Errors.ComparingIncompatibleTypes {left = ltype; right = rtype; loc}] ;
                     TAst.BinOp {left = ltexpr; op = typecheck_binop bop; right = rtexpr; tp = ErrorType}, RetTyp ErrorType)
@@ -159,7 +158,11 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
               (TAst.RetTyp (TAst.Record{recordname = TAst.RecordName{name = Symbol.symbol name}}))
       | _ -> failwith("Should never happen")   
   )
-  
+  | Ast.Arr {tp; len; _} -> 
+    (*Ensure that len is an expression with int type*)
+    let texpr = typecheck_expr env len (TAst.RetTyp TAst.Int) in
+    let typedtyp = typecheck_typ tp env in
+    TAst.Arr {tp = typedtyp; len = texpr}, TAst.RetTyp (TAst.Array {typ = typedtyp})
   | Ast.Call {fname = (Ident i); args = exprls; loc} -> 
       let f = Env.lookup_var_fun env (Symbol.symbol i.name) in 
             let tident = TAst.Ident {sym = Symbol.symbol i.name} in (* Convert the ident to a Typed ast ident*)
@@ -247,7 +250,21 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
         env.errors := !(env.errors) @ [Errors.AccessingNonRecordField {typ = typ; loc}];
         TAst.Fld {rcrd = typed_record; field = TAst.FieldRecord {name = (Symbol.symbol fieldname); typ = ErrorType}; rcrdname = TAst.RecordName{name = Symbol.symbol "no_name_johnny";}}, RetTyp ErrorType
     )
-    
+  | Idx {arr; index; loc} -> 
+    (*Check that index is an int*)
+    let typedidx = typecheck_expr env index (TAst.RetTyp TAst.Int) in
+    (*Ensure arr is a valid arr type*)
+    let typedarr, arrtyp = infertype_expr env arr in
+    (
+      match arrtyp with
+        | TAst.RetTyp TAst.Array {typ} ->
+          TAst.Idx{arr = typedarr; index = typedidx; tp = typ}, RetTyp typ
+        | _ -> 
+          env.errors := !(env.errors) @ [Errors.InvalidArrayTypeIndexed {typ = arrtyp; loc}];
+          TAst.Idx{arr = typedarr; index = typedidx; tp = ErrorType}, RetTyp ErrorType
+
+    )
+
   | _ -> raise Unimplemented
 
 (* checks that an expression has the required type tp by inferring the type and comparing it to tp. *)
