@@ -19,5 +19,9 @@ int main() {
     // integer array
     var iarr : [int] = new int[25];
     var iarr2 : [[int]] = new [int][1+1];
+
+    iarr[1+2] = 69;
+    iarr[4] = 1;
+    print_integer(iarr[4] + iarr[3]);
     return 1;
 }

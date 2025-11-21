@@ -43,7 +43,7 @@
 %nonassoc ELSE
 
 %right ASSIGN
-%nonassoc LBRACE
+
 %left COMMA
 %left DOT
 %left LOR
@@ -52,6 +52,7 @@
 
 %left PLUS MINUS
 %left MUL DIV REM
+%nonassoc LBRACE
 %nonassoc NEG LNOT 
 
 %%

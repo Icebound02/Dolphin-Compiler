@@ -102,7 +102,6 @@ and type_of_lval = function
     TAst.RetTyp typ
   | TAst.Idx{tp; _} -> 
     TAst.RetTyp tp
-  | _ -> raise Unimplemented
 
 and translate_type_to_default (env : environment) (typ: TAst.typ) = match typ with
   |TAst.Int -> Ll.IConst64 0L
@@ -236,6 +235,42 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
         ] in
       exp_ins @ access_ins, Ll.Id retop 
 
+  | TAst.Lval (TAst.Idx {arr; index; tp;}) ->
+    let arr_ins, arr_op = translate_expr env arr in
+    let index_ins, index_op = translate_expr env index in
+    let lltp = translate_typ tp in
+    let array_size_ptr = fresh_variable_gen () in
+    let array_size = fresh_variable_gen () in
+    let is_ltzero_res = fresh_variable_gen () in
+    let is_ltzero_b = fresh_variable_gen () in
+    let is_gtzero_b = fresh_variable_gen () in
+    let outofbounds_res = fresh_variable_gen () in
+    let outofbounds_b = fresh_variable_gen () in
+    let not_outofbounds_b = fresh_variable_gen () in
+    let pointer_to_element = fresh_variable_gen () in
+    let element_x = fresh_variable_gen () in
+    let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
+    let ins = [
+      add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l]));
+      add_insn(Some array_size, Ll.Ptrtoint(Ll.Id array_size_ptr, Ll.I32));
+      add_insn (Some is_ltzero_res, Ll.Icmp (Ll.Slt, Ll.I64, index_op, Ll.IConst64 0L));
+      term_block (Ll.Cbr (Ll.Id is_ltzero_res, is_ltzero_b, is_gtzero_b));
+      start_block (is_ltzero_b);
+      add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
+      term_block (Ll.Unreachable);
+      start_block (is_gtzero_b);
+      (*Continue if its less than size*)
+      add_insn (Some outofbounds_res, Ll.Icmp (Ll.Sgt, Ll.I64, index_op, Ll.Id array_size));
+      term_block (Ll.Cbr (Ll.Id outofbounds_res, outofbounds_b, not_outofbounds_b));
+      start_block (outofbounds_b);
+      add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
+      term_block (Ll.Unreachable);
+      start_block (not_outofbounds_b);
+      (* Actually perform the index access*)
+      add_insn (Some pointer_to_element, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [index_op]));
+      add_insn (Some element_x, Ll.Load(lltp, Ll.Id pointer_to_element));
+    ] in
+    arr_ins @ index_ins @ ins, Ll.Id element_x
   | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; _} -> 
     let op, ty = lookup_operand env sym in
     let rexpins, rexpop = translate_expr env rexp in
@@ -311,7 +346,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
                                         let rightins, rop = translate_expr env right in
                                         let all_ins = leftins @ rightins in
                                         (all_ins, rop)
-  | _ -> raise Unimplemented
+  | _ -> failwith "Expression not implemented" 
 
 let translate_single_declaration (env : environment) (decl : TAst.single_declaration) : (environment * buildlet list) =
   match decl with
@@ -774,7 +809,7 @@ let translate_prog (prog : TAst.program) : Ll.prog =
   ) [] prog in
   let pubfuncs = get_public_func_list () in
   {
-    tdecls = tdecls ;
+    tdecls = [Symbol.symbol "array_type", (Ll.Struct [Ll.I64; Ll.Array (0, Ll.I8)])] @ tdecls ;
     extgdecls = [] ;
     gdecls = gdecls ;
     extfuns = pubfuncs @ [
