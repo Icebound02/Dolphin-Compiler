@@ -8,7 +8,7 @@ We have used manual tests, which can be compiled and run using the main.ml
 For example to run test 52:
 ```dune exec dolphin -- compile --phase 5 assignment-06-tests/test52\ -\ ReturnPaths.dlp ```
 And this output can be put inside program.ll and then run using
-```clang runtime.c program.ll```
+```clang runtime/runtime.c runtime/stdlib.c program.ll```
 and 
 ```./a.out ```
 or oneliner:

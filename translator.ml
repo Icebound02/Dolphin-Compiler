@@ -114,10 +114,6 @@ and translate_type_to_default (env : environment) (typ: TAst.typ) = match typ wi
   | TAst.Array _ -> Ll.Null
   | _ -> failwith ("Should never happen")
 
-and translate_type_to_size = function
-  |TAst.Int | TAst.Str | TAst.Record _ | TAst.Array _ -> Ll.IConst32 8l
-  |TAst.Bool | TAst.Byte -> Ll.IConst32 1l
-  | _ -> failwith ("Should never happen")
 
 let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
@@ -278,7 +274,24 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       size_ins @ field_ins, Ll.Id record_ptr
 
     | TAst.Arr {tp; len;} -> 
-      raise Unimplemented  
+      let elemdefaultop = translate_type_to_default env tp in
+      let typ = translate_typ tp in
+      let defaultx = fresh_variable_gen () in
+      let size_ptr_x = fresh_variable_gen () in
+      let size_x = fresh_variable_gen () in
+      let allocate_fn = Symbol.symbol "allocate_array" in
+      let length_ins, length_op = translate_expr env len in
+      let arrop_x = fresh_variable_gen () in
+      let default_ins = [
+        add_alloca (defaultx, typ);
+        add_insn (None, Ll.Store (typ, elemdefaultop, Ll.Id defaultx));
+        add_insn (Some size_ptr_x, Ll.Gep (typ, Ll.Null, [Ll.IConst32 1l]));
+        add_insn (Some size_x, Ll.Ptrtoint (Ll.Id size_ptr_x, Ll.I32));
+        add_insn (Some arrop_x, Ll.Call (Ll.Ptr, Ll.Gid allocate_fn, [(Ll.I32, Ll.Id size_x); (Ll.I64, length_op); (Ll.Ptr, Ll.Id defaultx) ]));
+      ] in
+      length_ins @ default_ins, Ll.Id arrop_x
+
+
     | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let translated_sym, _ = lookup_operand env sym in
     let var = 
