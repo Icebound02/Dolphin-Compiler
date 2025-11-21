@@ -57,6 +57,7 @@ let translate_typ = function
  | TAst.Bool -> Ll.I1
  | TAst.Str -> Ll.Ptr
  | TAst.Record _ -> Ll.Ptr
+ | TAst.Array _ -> Ll.Ptr
  | _ -> failwith ("AST type should never be ErrorType")
 
 let translate_rettyp = function
@@ -91,6 +92,7 @@ let rec type_of_expr = function
   | TAst.Lval lvl -> type_of_lval lvl
   | TAst.Assignment {tp; _} -> TAst.RetTyp tp
   | TAst.Rcrd {rcrdtp; _} -> TAst.RetTyp (TAst.Record{recordname = rcrdtp})
+  | TAst.Arr {tp; _} -> TAst.RetTyp (TAst.Array{typ = tp;})
   | TAst.Call {tp; _} -> tp
   | TAst.CommaExpr {tp; _} -> tp
   | _ -> raise Unimplemented
@@ -98,7 +100,24 @@ and type_of_lval = function
   | TAst.Var {tp; _} -> TAst.RetTyp tp
   | TAst.Fld{field = TAst.FieldRecord{typ; _}; _} -> 
     TAst.RetTyp typ
+  | TAst.Idx{tp; _} -> 
+    TAst.RetTyp tp
   | _ -> raise Unimplemented
+
+and translate_type_to_default (env : environment) (typ: TAst.typ) = match typ with
+  |TAst.Int -> Ll.IConst64 0L
+  | TAst.Bool -> Ll.IConst1 false
+  | TAst.Str -> let str = lookup_string env (Symbol.symbol "") in
+    str
+  | TAst.Byte -> Ll.IConst8 (Char.chr 0)
+  | TAst.Record _ -> Ll.Null
+  | TAst.Array _ -> Ll.Null
+  | _ -> failwith ("Should never happen")
+
+and translate_type_to_size = function
+  |TAst.Int | TAst.Str | TAst.Record _ | TAst.Array _ -> Ll.IConst32 8l
+  |TAst.Bool | TAst.Byte -> Ll.IConst32 1l
+  | _ -> failwith ("Should never happen")
 
 let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * Ll.operand) = match expr with
   | TAst.Integer {int = i} ->  [], Ll.IConst64 i
@@ -258,6 +277,8 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       ) [] fields in
       size_ins @ field_ins, Ll.Id record_ptr
 
+    | TAst.Arr {tp; len;} -> 
+      raise Unimplemented  
     | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let translated_sym, _ = lookup_operand env sym in
     let var = 
@@ -693,8 +714,10 @@ let translate_prog (prog : TAst.program) : Ll.prog =
   (
     fun env frag -> get_strings_from_funs frag env
   ) empty_set prog in 
+  let up_string_set_with_empty = StringSet.add "" up_string_set in
   
-  let string_list = StringSet.to_list up_string_set in
+  let string_list = StringSet.to_list up_string_set_with_empty in
+  
   (* Loop through the string set, and add it to environment *)
   (* Loop through the string set and add it to global declarations *)
   let string_empty_env, gdecls = List.fold_left 
