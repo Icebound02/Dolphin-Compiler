@@ -167,7 +167,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
             let is_zero = fresh_variable_gen () in
             let contb = fresh_variable_gen () in
             let divzerob = fresh_variable_gen () in
-            let divzerof = Symbol.symbol "error_div_by_zero" in
+            let divzerof = Symbol.symbol "report_error_division_by_zero" in
             let boins = 
               [
                 add_alloca (res, Ll.I1);
