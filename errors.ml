@@ -4,13 +4,13 @@ module TAst = TypedAst
 module TPretty = TypedPretty
 
 type error =
-| TypeMismatch of {expected : TAst.rettyp; actual : TAst.rettyp; loc : Location.location}
+| TypeMismatch of {expected : TAst.rettyp; actual : TAst.gentype; loc : Location.location}
 | IncorrectParamLength of {expected : int; actual : int; loc : Location.location}
 | ExpectedFunctionIdentifier of {name : string; loc : Location.location}
 | IdentifierDoesNotExist of {name : string; loc : Location.location}
 | DeclCantBeVoid of {name: string; loc : Location.location}
 | MissingReturnStatement
-| ComparingIncompatibleTypes of {left: TAst.rettyp; right : TAst.rettyp; loc : Location.location}
+| ComparingIncompatibleTypes of {left: TAst.gentype; right : TAst.gentype; loc : Location.location}
 | InvalidExpressionStmt of {loc : Location.location}
 | BreakOutsideLoop of {loc : Location.location}
 | ContinueOutsideLoop of {loc : Location.location}
@@ -37,7 +37,7 @@ let error_to_string err =
   | TypeMismatch {expected; actual; loc} -> 
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
       Printf.sprintf "Type mismatch: expected %s but found %s. \n %s" 
-        (TPretty.rettyp_to_string expected) (TPretty.rettyp_to_string actual) locstr
+        (TPretty.rettyp_to_string expected) (TPretty.gentype_to_string actual) locstr
   | IncorrectParamLength {expected; actual; loc} -> 
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Incorrect Param List Length: expected %s but found %s. \n %s" 
@@ -59,7 +59,7 @@ let error_to_string err =
   | ComparingIncompatibleTypes {left; right; loc; _} ->
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Expressions of incompatible types compared: %s and %s. \n %s" 
-        (TPretty.rettyp_to_string left) (TPretty.rettyp_to_string right) locstr
+        (TPretty.gentype_to_string left) (TPretty.gentype_to_string right) locstr
   | InvalidExpressionStmt {loc; _} -> 
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Invalid Expression statement. Only assignments and function calls are accepted.\n %s" locstr

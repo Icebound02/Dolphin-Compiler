@@ -19,7 +19,7 @@ type recordfield = FieldRecord of {name : Sym.symbol; typ : typ}
 type rettyp = Void | RetTyp of typ
 
 type gentype =
-| Determined of typ
+| Determined of rettyp
 | Undetermined of int
 
 type binop = | Plus | Minus | Mul | Div | Rem | Lt 

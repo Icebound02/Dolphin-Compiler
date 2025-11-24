@@ -15,6 +15,10 @@ let rettyp_to_string = function
 | Void -> "void"
 | RetTyp tp -> typ_to_string tp
 
+let gentype_to_string = function
+| Determined typ -> rettyp_to_string typ
+| Undetermined _ -> "nil"
+
 (* producing trees for pretty printing *)
 let ident_to_tree (Ident {sym}) = Pretty.make_ident_line (Sym.name sym)
 
