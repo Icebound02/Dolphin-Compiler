@@ -28,6 +28,7 @@ type error =
 | FieldIsNotDeclaredInRecord of {recordname : string; fieldname : string; loc : Location.location}
 | RecordFieldNotDefined of {recordname : string; loc : Location.location}
 | InvalidArrayTypeIndexed of {typ : TAst.rettyp; loc : Location.location}
+| LengthOfUsedOnInvalidExpression of {loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -106,3 +107,6 @@ let error_to_string err =
   | InvalidArrayTypeIndexed {typ; loc} ->
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "Attempt to index a non-array type with type '%s' \n%s" (TPretty.rettyp_to_string typ) locstr
+  | LengthOfUsedOnInvalidExpression {loc} -> 
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Attempt to use LengthOf on a non-applicable expression  \n%s" locstr

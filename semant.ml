@@ -105,6 +105,13 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
             let texpr = typecheck_expr env expr (RetTyp Bool) in 
             TAst.UnOp {op = TAst.Lnot; operand = texpr; tp = TAst.Bool}, RetTyp Bool
       )
+  | Ast.LengthOf {expr; loc} -> let texpr, rettyp = infertype_expr env expr in
+                            (
+                              match texpr with 
+                            | TAst.String _ | TAst.Arr _ -> TAst.LengthOf{expr = texpr}, rettyp
+                            | _ -> env.errors := !(env.errors) @ [Errors.LengthOfUsedOnInvalidExpression {loc}];
+                                   TAst.LengthOf{expr = texpr}, RetTyp TAst.ErrorType
+                            )
   | Ast.Lval lval -> 
     let tlvl, tp = infertype_lval env lval in TAst.Lval tlvl, tp
   | Ast.Assignment {lvl = lval; rhs = expr; _} -> 
