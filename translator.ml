@@ -56,6 +56,7 @@ let translate_typ = function
  | TAst.Int -> Ll.I64
  | TAst.Bool -> Ll.I1
  | TAst.Str -> Ll.Ptr
+ | TAst.Byte -> Ll.I8
  | TAst.Record _ -> Ll.Ptr
  | TAst.Array _ -> Ll.Ptr
  | _ -> failwith ("AST type should never be ErrorType")

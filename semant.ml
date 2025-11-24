@@ -10,6 +10,7 @@ let rec typecheck_typ typ (env : Env.environment) = match typ with
 | Ast.Int _  -> TAst.Int
 | Ast.Bool _-> TAst.Bool
 | Ast.Str _ -> TAst.Str
+| Ast.Byte _ -> TAst.Byte
 | Ast.Array {typ; _} -> TAst.Array {typ =  (typecheck_typ typ env)}; 
 | Ast.Record {recordname = Ast.RecordName {name = name; loc}} -> 
             let lookuprec = Env.lookup_record env (Symbol.symbol name) in
