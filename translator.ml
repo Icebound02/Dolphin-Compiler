@@ -215,6 +215,16 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
           ]
     ) in
     opins @ ins, Ll.Id x
+  | TAst.LengthOf{expr = exp} -> 
+      let exp_ins, op = translate_expr env exp in 
+      let length_ptr = fresh_variable_gen() in
+      let length_x = fresh_variable_gen() in
+      let length_ins = 
+        [
+          add_insn(Some length_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), op, [Ll.IConst32 0l]));
+          add_insn(Some length_x, Ll.Load(Ll.I64, Ll.Id length_ptr))
+        ] in
+        exp_ins @ length_ins, Ll.Id length_x
   | TAst.Lval (Var {ident = Ident {sym}; tp = _}) -> 
     (* Return the operand location of the lval *)
     let x = fresh_variable_gen ()in
@@ -252,7 +262,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
     let ins = [
       add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l]));
-      add_insn(Some array_size, Ll.Ptrtoint(Ll.Id array_size_ptr, Ll.I32));
+      add_insn(Some array_size, Ll.Load(Ll.I32, Ll.Id array_size_ptr));
       add_insn (Some is_ltzero_res, Ll.Icmp (Ll.Slt, Ll.I64, index_op, Ll.IConst64 0L));
       term_block (Ll.Cbr (Ll.Id is_ltzero_res, is_ltzero_b, is_gtzero_b));
       start_block (is_ltzero_b);

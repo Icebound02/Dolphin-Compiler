@@ -15,6 +15,7 @@ int main() {
 }
 */
 
+/*
 int main() {
     // integer array
     var iarr : [int] = new int[25];
@@ -24,4 +25,11 @@ int main() {
     iarr[4] = 1;
     print_integer(iarr[4] + iarr[3]);
     return 1;
+} */
+
+int main () {
+    var iarr : [int] = new int[67];
+    var s = "Hello";
+    var length : int = length_of(s);
+    return length_of(s) + length_of(iarr);
 }
