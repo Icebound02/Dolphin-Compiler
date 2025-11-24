@@ -30,6 +30,8 @@ int main() {
 int main () {
     var iarr : [int] = new int[67];
     var s = "Hello";
+    iarr = new int[2];
+    s = "bob";
     var length : int = length_of(s);
     return length_of(s) + length_of(iarr);
 }

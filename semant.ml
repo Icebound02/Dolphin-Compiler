@@ -115,17 +115,13 @@ let rec infertype_expr env expr : (TAst.expr * TAst.rettyp) =
   | Ast.Lval lval -> 
     let tlvl, tp = infertype_lval env lval in TAst.Lval tlvl, tp
   | Ast.Assignment {lvl = lval; rhs = expr; _} -> 
-    let tlvl, lvltp = infertype_lval env lval in 
-    let texpr, exprt = infertype_expr env expr in 
-    (
-      match (lvltp, exprt) with
-        | RetTyp Int, RetTyp Int -> 
-            TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Int}, exprt
-        | RetTyp Bool, RetTyp Bool -> 
-            TAst.Assignment {lvl = tlvl; rhs = texpr; tp = TAst.Bool}, exprt
-        | _ -> 
-            typecheck_expr env expr lvltp, RetTyp ErrorType
-    )
+      let tlvl, lvltp = infertype_lval env lval in  
+      let texpr = typecheck_expr env expr lvltp in
+      (
+        match lvltp with
+        | Void -> failwith("Lval should never be void")
+        | RetTyp r -> TAst.Assignment{lvl = tlvl; rhs = texpr; tp = r}, RetTyp r
+      )
   | Ast.Rcrd {rcrdtp = Ast.RecordName{name; _}; fields; loc} ->
     let rcrd = Env.lookup_record env (Symbol.symbol name) in 
   (

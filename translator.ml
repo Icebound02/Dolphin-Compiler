@@ -666,6 +666,7 @@ let rec get_string_from_expr(exp : TAst.expr) (string_set : StringSet.t) : Strin
                             let up_string_set2 = get_string_from_expr index string_set in
                             StringSet.union up_string_set1 up_string_set2
     | Fld {rcrd; _} -> get_string_from_expr rcrd string_set)
+  | Assignment {rhs; _} -> get_string_from_expr rhs string_set
   | Rcrd {fields; _} -> let up_string_set = List.fold_left(fun ss field ->
     get_string_from_expr (snd field) ss
     ) string_set fields in 

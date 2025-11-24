@@ -1,5 +1,6 @@
 %array_type = type { i64, [0 x i8] }
 
+@string_literal_x2 = global { i64, [3 x i8] } {i64 3, [3 x i8] c"bob"}
 @string_literal_x1 = global { i64, [5 x i8] } {i64 5, [5 x i8] c"Hello"}
 @string_literal_x0 = global { i64, [0 x i8] } {i64 0, [0 x i8] c""}
 
@@ -44,28 +45,35 @@ declare void @report_error_nil_access()
 declare void @report_error_division_by_zero()
 
 define i64 @dolphin_main () {
- %x8 = alloca i64
- %x7 = alloca ptr
- %x3 = alloca i64
- %x2 = alloca ptr
- store i64 0, ptr %x3
- %x4 = getelementptr i64, ptr null, i32 1
- %x5 = ptrtoint ptr %x4 to i32
- %x6 = call ptr @allocate_array (i32 %x5, i64 67, ptr %x3)
- store ptr %x6, ptr %x2
- store ptr @string_literal_x1, ptr %x7
- %x9 = load ptr, ptr %x7
- %x10 = getelementptr %array_type, ptr %x9, i32 0
- %x11 = load i64, ptr %x10
- store i64 %x11, ptr %x8
- %x13 = load ptr, ptr %x7
- %x14 = getelementptr %array_type, ptr %x13, i32 0
- %x15 = load i64, ptr %x14
- %x16 = load ptr, ptr %x2
- %x17 = getelementptr %array_type, ptr %x16, i32 0
- %x18 = load i64, ptr %x17
- %x19 = add i64 %x15, %x18
- ret i64 %x19
-x12:
+ %x13 = alloca i64
+ %x9 = alloca i64
+ %x8 = alloca ptr
+ %x4 = alloca i64
+ %x3 = alloca ptr
+ store i64 0, ptr %x4
+ %x5 = getelementptr i64, ptr null, i32 1
+ %x6 = ptrtoint ptr %x5 to i32
+ %x7 = call ptr @allocate_array (i32 %x6, i64 67, ptr %x4)
+ store ptr %x7, ptr %x3
+ store ptr @string_literal_x1, ptr %x8
+ store i64 0, ptr %x9
+ %x10 = getelementptr i64, ptr null, i32 1
+ %x11 = ptrtoint ptr %x10 to i32
+ %x12 = call ptr @allocate_array (i32 %x11, i64 2, ptr %x9)
+ store ptr %x12, ptr %x3
+ store ptr @string_literal_x2, ptr %x8
+ %x14 = load ptr, ptr %x8
+ %x15 = getelementptr %array_type, ptr %x14, i32 0
+ %x16 = load i64, ptr %x15
+ store i64 %x16, ptr %x13
+ %x18 = load ptr, ptr %x8
+ %x19 = getelementptr %array_type, ptr %x18, i32 0
+ %x20 = load i64, ptr %x19
+ %x21 = load ptr, ptr %x3
+ %x22 = getelementptr %array_type, ptr %x21, i32 0
+ %x23 = load i64, ptr %x22
+ %x24 = add i64 %x20, %x23
+ ret i64 %x24
+x17:
  unreachable
 }
