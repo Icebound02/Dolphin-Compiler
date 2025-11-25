@@ -1,0 +1,36 @@
+//Testing use of library functions
+int main () {
+    var s = "Hello World!";
+    var bytarr = string_to_bytes_array(s);
+    output_bytes_array(bytarr, get_stdout());
+    output_string("\n", get_stdout());
+    var s_again = bytes_array_to_string(bytarr);
+    output_string(s_again, get_stdout());
+    output_string("\n", get_stdout());
+    
+    var i = 1;
+    var signed_byt = int_to_byte_signed(i);
+    var unsigned_byt = int_to_byte_unsigned(i);
+    output_byte(signed_byt, get_stdout());
+    output_byte(unsigned_byt, get_stdout());
+    var signed_int = byte_to_int_signed(signed_byt);
+    var unsigned_int = byte_to_int_unsigned(unsigned_byt);
+    
+    var in = 67;
+    var in_string = int_to_string(in);
+    output_string(in_string, get_stdout());
+    output_string("\n", get_stdout());
+    var in_again = string_to_int(in_string);
+    
+    var input_int = input_byte(get_stdin());
+    var input_string = int_to_string(input_int);
+    output_string(input_string, get_stdout());
+    output_string("\n", get_stdout());
+    
+    var byt_arr2 = input_bytes_array(10, get_stdin());
+    var s_from_arr = bytes_array_to_string(byt_arr2);
+    output_string(s_from_arr, get_stdout());
+    output_string("\n", get_stdout());
+    
+    return in_again;
+}
