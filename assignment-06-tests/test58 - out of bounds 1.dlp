@@ -1,0 +1,6 @@
+// Runtime error, out of bounds
+int main() {
+    var arr = new int[25];
+    arr[25] = 3;
+    return arr[0];
+}
