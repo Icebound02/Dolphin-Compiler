@@ -45,15 +45,15 @@
 %right ASSIGN
 
 %left COMMA
-%left DOT
 %left LOR
 %left LAND
 %nonassoc LT LE GT GE EQ NEQ
 
 %left PLUS MINUS
 %left MUL DIV REM
-%nonassoc LBRACE
 %nonassoc NEG LNOT 
+%nonassoc LBRACE RBRACE
+%left DOT
 
 %%
 

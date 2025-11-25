@@ -259,11 +259,10 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
     let outofbounds_b = fresh_variable_gen () in
     let not_outofbounds_b = fresh_variable_gen () in
     let pointer_to_element = fresh_variable_gen () in
-    let element_x = fresh_variable_gen () in
     let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
     let ins = [
       add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l]));
-      add_insn(Some array_size, Ll.Load(Ll.I32, Ll.Id array_size_ptr));
+      add_insn(Some array_size, Ll.Load(Ll.I64, Ll.Id array_size_ptr));
       add_insn (Some is_ltzero_res, Ll.Icmp (Ll.Slt, Ll.I64, index_op, Ll.IConst64 0L));
       term_block (Ll.Cbr (Ll.Id is_ltzero_res, is_ltzero_b, is_gtzero_b));
       start_block (is_ltzero_b);
@@ -279,9 +278,8 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       start_block (not_outofbounds_b);
       (* Actually perform the index access*)
       add_insn (Some pointer_to_element, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [index_op]));
-      add_insn (Some element_x, Ll.Load(lltp, Ll.Id pointer_to_element));
     ] in
-    arr_ins @ index_ins @ ins, Ll.Id element_x
+    arr_ins @ index_ins @ ins, Ll.Id pointer_to_element
   | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; _} -> 
     let op, ty = lookup_operand env sym in
     let rexpins, rexpop = translate_expr env rexp in
@@ -290,7 +288,15 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
         add_insn (None, Ll.Store (ty, rexpop, op))
       ] in
     rexpins @ ins, rexpop (*Returns the lval operand*)
-    | TAst.Rcrd {rcrdtp = TAst.RecordName{name; }; fields} ->
+  | TAst.Assignment {lvl = lval; rhs = rexp; tp} ->
+    let lvalins, lvalop = translate_expr env (TAst.Lval lval) in
+    let rexpins, rexpop = translate_expr env rexp in
+    let ins = 
+      [
+        add_insn (None, Ll.Store(translate_typ tp, rexpop, lvalop));
+      ] in
+    lvalins @ rexpins @ ins, lvalop
+  | TAst.Rcrd {rcrdtp = TAst.RecordName{name; }; fields} ->
       let recname = Symbol.symbol ( record_prefix ^ (Symbol.name name) )in
       let rc = lookup_record env recname in
       let sizeptrx = fresh_variable_gen() in
@@ -319,7 +325,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       ) [] fields in
       size_ins @ field_ins, Ll.Id record_ptr
 
-    | TAst.Arr {tp; len;} -> 
+  | TAst.Arr {tp; len;} -> 
       let elemdefaultop = translate_type_to_default env tp in
       let typ = translate_typ tp in
       let defaultx = fresh_variable_gen () in
@@ -338,7 +344,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       length_ins @ default_ins, Ll.Id arrop_x
 
 
-    | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
+  | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let translated_sym, _ = lookup_operand env sym in
     let var = 
     (
