@@ -22,6 +22,8 @@ int main() {
     var imp_bytearr = new byte[25];
     
     // Accessing and mutating arrays
+    // anonymous array?
+    new int[2][1] = 5;
     intarr[4] = 1;
     for (var i = 0; i > 20; i = i + 1){
         var res = false;

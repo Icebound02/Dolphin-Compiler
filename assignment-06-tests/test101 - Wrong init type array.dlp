@@ -1,0 +1,10 @@
+// wrong array initialiser
+// expected int, but got _ x3
+
+int main() {
+    var x1 = new bool[true];
+    var x2 = new int[get_stdout()];
+    var x3 = new int["hello"];
+    return 5;
+
+}

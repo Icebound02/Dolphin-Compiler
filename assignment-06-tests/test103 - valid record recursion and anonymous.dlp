@@ -1,0 +1,10 @@
+// Valid test should return 0
+// Tests recursion in records
+record a {x : b;}
+record b {x : int;}
+int main() {
+    
+    new a{x = new b{x = 5;};}.x.x = 4;
+    return 0;
+
+}

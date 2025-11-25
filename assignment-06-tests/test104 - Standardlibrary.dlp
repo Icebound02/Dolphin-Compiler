@@ -1,0 +1,42 @@
+// Outputs Hello world! on stdout and stderr
+
+// Outputs Hello, world!
+
+// Outputs World!
+
+// Outputs yep
+
+int main() {
+    
+    var out = get_stdout();
+    var errout = get_stderr();
+    var in = get_stdin();
+    var basic_str = "Hello world!\n";
+    output_string(basic_str, out);
+    output_string(basic_str, errout);
+    
+    var hello_str = "Hello, ";
+    var world_str = "World!\n";
+    var helloworld_str = string_concat(hello_str, world_str);
+    output_string(helloworld_str, out);
+    
+    var ss = substring(helloworld_str, 6, (length_of (helloworld_str)));
+    output_string(ss, out); // outputs  World!
+    
+    // Test that ascii_chr and ascii_ord works:
+    var char = "N";
+    var ascii_val = ascii_ord(char);
+    var c = ascii_chr(ascii_val);
+    if(char == c){
+     output_string("yep\n", out);   
+    }
+    
+    
+    //var x = get_cmd_args();
+    //output_string(x[0], out);
+    //var path = "./test/test.txt";
+    //open_file(path, "w");
+    exit(0);
+    return 0;
+
+}
