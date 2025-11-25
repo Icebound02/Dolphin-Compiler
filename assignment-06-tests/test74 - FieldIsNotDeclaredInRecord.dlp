@@ -1,0 +1,7 @@
+//Attempt to access a field which is not declared in record (Negative test)
+record a {}
+
+int main() {
+    var b = new a{};
+    return b.x;
+}

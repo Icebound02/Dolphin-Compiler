@@ -1,0 +1,7 @@
+// All fields must be initialized on record creation (Negative test)
+record a {x : int; y : bool;}
+
+int main () {
+    var b = new a{x = 12;};
+    return b.x;
+}

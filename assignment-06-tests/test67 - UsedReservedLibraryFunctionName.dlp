@@ -1,0 +1,7 @@
+//Cannot use reserved names from the standard library (Negative test)
+record stream {}
+
+int main() {
+    var a = new stream{};
+    return 1;
+}

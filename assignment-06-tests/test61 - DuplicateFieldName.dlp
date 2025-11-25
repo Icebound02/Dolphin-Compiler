@@ -1,0 +1,6 @@
+// All fields in a record must be unique (Negative test)
+record a {x : int; x : bool;}
+
+int main () {
+    return 1;
+}

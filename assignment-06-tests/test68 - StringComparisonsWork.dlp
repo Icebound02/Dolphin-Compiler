@@ -1,0 +1,22 @@
+// Can do eq, neq and comparisons on string (positive test)
+int main() {
+    var s1 : string = "Hej";
+    var s2 = "hej";
+    
+    var isSame1 = s1 == s2;
+    var isSame2 = s1 != s2;
+    
+    if (s1 > s2) {
+        output_string (s1, get_stdout());
+        output_string ("\n", get_stdout());
+    } else if (s1 < s2) {
+        output_string (s2, get_stdout());
+        output_string ("\n", get_stdout());
+    }
+    
+    if (!isSame1 && isSame2) {
+        return 1;
+    } else {
+        return 0;
+    }
+}

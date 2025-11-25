@@ -1,0 +1,7 @@
+// All record names are unique (Negative test)
+record a {x : int;}
+record a {y : int;}
+
+int main () {
+    return 1;
+}

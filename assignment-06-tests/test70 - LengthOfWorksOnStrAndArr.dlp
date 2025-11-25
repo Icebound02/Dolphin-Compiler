@@ -1,0 +1,6 @@
+//LengthOf works on string and arrays (positive test)
+int main () {
+    var s = "hello";
+    var arr = new int[30];
+    return length_of(s) + length_of(arr); //Should return 35
+}
