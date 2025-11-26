@@ -5,6 +5,8 @@ exception Err of string
 open Parser
 
 let comment_counter = ref 0
+
+let string_buffer = Buffer.create 256
 }
 
 let digit = ['0'-'9']
@@ -63,6 +65,7 @@ rule token = parse
 | '['            { LBRACE }
 | ']'            { RBRACE }
 | '='            { ASSIGN }
+| '"'            {Buffer.clear string_buffer; string_start lexbuf}
 | _ as c         { raise (Err (Printf.sprintf "Unknown character '%c'." c)) }
 
 and single_line_comment = parse
@@ -75,3 +78,16 @@ and multi_line_comment = parse
 | "*/"          {if !comment_counter == 0 then token lexbuf else 
                      let _ = comment_counter := !comment_counter -1 in multi_line_comment lexbuf}
 | _             {multi_line_comment lexbuf}
+
+and string_start = parse
+| '"'            {
+                    let s = Buffer.contents string_buffer in
+                    let unescaped =
+                      try Scanf.unescaped s
+                      with _ -> raise (Err "Invalid escape in string literal")
+                    in
+                    STRING_LIT unescaped
+                 }
+| '\\' (_ as c)  { Buffer.add_char string_buffer '\\'; Buffer.add_char string_buffer c; string_start lexbuf }
+| '\n'           { Lexing.new_line lexbuf; Buffer.add_char string_buffer '\n'; string_start lexbuf }
+| _ as c         { Buffer.add_char string_buffer c; string_start lexbuf }

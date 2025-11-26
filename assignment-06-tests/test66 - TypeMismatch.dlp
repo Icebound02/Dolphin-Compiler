@@ -1,0 +1,11 @@
+//Cant use other binary operators on records (Negative test)
+record a {x : int; y : int;}
+
+int main () {
+    var b = new a{x = 1; y = 2;};
+    var c = new a{x = 1; y = 2;};
+    
+    var x = b + c;
+    var y = b < c;
+    return 1;
+}

@@ -1,5 +1,5 @@
 //Error: A void function returns a value (line 8)
-nt main () {
+int main () {
     fun(2, 5);
     return 0;
 }

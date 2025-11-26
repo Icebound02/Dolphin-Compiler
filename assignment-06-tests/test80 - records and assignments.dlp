@@ -1,0 +1,21 @@
+// Valid program - returns 52
+// Tests that reassigning and references work
+
+record Abe{x : int; y : int; z : int;}
+
+int main(){
+    var monkey = new Abe{x = 2; y = 5; z = 0;};
+    monkey.x = 25;
+    monkey.y = 72;
+    monkey.z = 30;
+    var m = monkey;
+    monkey = new Abe{x = 5; y = 2; z = 50;};
+    var val = 0;
+    if (m.x == 25){
+        val = val + 1;
+    } else {
+        val = monkey.z + val;
+    }
+    val = monkey.y + val;
+    return val;
+}

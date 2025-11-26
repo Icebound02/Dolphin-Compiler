@@ -21,6 +21,14 @@ type error =
 | MainHasArguments
 | NotAllPathsReturn of {name : string}
 | VoidFunctionReturnsValue of {loc : Location.location}
+| DuplicateRecordName of {name : string; loc : Location.location}
+| DuplicateFieldName of {name : string; loc : Location.location}
+| InvalidRecordType of {name : string; loc : Location.location}
+| AccessingNonRecordField of {typ : TAst.rettyp; loc : Location.location}
+| FieldIsNotDeclaredInRecord of {recordname : string; fieldname : string; loc : Location.location}
+| RecordFieldNotDefined of {recordname : string; loc : Location.location}
+| InvalidArrayTypeIndexed of {typ : TAst.rettyp; loc : Location.location}
+| LengthOfUsedOnInvalidExpression of {loc : Location.location}
 (* other errors to be added as needed. *)
 
 (* Useful for printing errors *)
@@ -78,5 +86,27 @@ let error_to_string err =
   | VoidFunctionReturnsValue {loc} ->
     let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
     Printf.sprintf "A void function cannot return a value\n%s" locstr
-
-    
+  | DuplicateRecordName {name; loc} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Record name '%s' already exists \n%s" name locstr
+  | DuplicateFieldName {name; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Field name '%s' already exists in field \n%s" name locstr
+  | InvalidRecordType {name; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "No record with name '%s' is defined \n%s" name locstr
+  | AccessingNonRecordField {typ; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Attempt to access a field from a non-record type '%s'\n%s" (TPretty.rettyp_to_string typ) locstr
+  | FieldIsNotDeclaredInRecord {recordname; fieldname; loc; _} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "The field '%s' is not defined in record '%s' \n%s" fieldname recordname locstr
+  | RecordFieldNotDefined {recordname; loc} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "All record fields need to be defined in record '%s' \n%s" recordname locstr
+  | InvalidArrayTypeIndexed {typ; loc} ->
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Attempt to index a non-array type with type '%s' \n%s" (TPretty.rettyp_to_string typ) locstr
+  | LengthOfUsedOnInvalidExpression {loc} -> 
+    let locstr = (PrintBox_text.to_string (Location.location_to_tree loc)) in
+    Printf.sprintf "Attempt to use LengthOf on a non-applicable expression  \n%s" locstr

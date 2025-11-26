@@ -2,9 +2,13 @@ module Sym = Symbol
 module PBox = PrintBox
 open TypedAst
 
-let typ_to_string = function
+let rec typ_to_string = function
 | Int -> "int"
 | Bool -> "bool"
+| Str -> "string"
+| Byte -> "byte"
+| Record {recordname = RecordName {name}} -> Symbol.name name
+| Array {typ} -> "[" ^ typ_to_string typ ^ "]"
 | ErrorType -> "'type error'"
 
 let rettyp_to_string = function

@@ -11,6 +11,5 @@ var f = (x != y);
 //Doesnt work
 var g = (a == x);
 var h = (b != y);
-
 return a;
 }

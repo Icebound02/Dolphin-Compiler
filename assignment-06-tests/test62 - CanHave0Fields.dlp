@@ -1,0 +1,7 @@
+//Number of fields in a record can be 0 (Positive test)
+record a {}
+
+int main () {
+    var b = new a{};
+    return 1;
+} 

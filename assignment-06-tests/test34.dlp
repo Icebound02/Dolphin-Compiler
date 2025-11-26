@@ -1,4 +1,4 @@
 //Invalid Conditional statement - syntax error
 int main () {
-if (y == false} else {y = false;} else {y = true;}
+if (y == false) else {y = false;} else {y = true;}
 }

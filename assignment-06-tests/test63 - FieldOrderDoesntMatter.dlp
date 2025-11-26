@@ -1,0 +1,7 @@
+//Fields may appear in any order in record creation (Positive test)
+record a {x : int; y : bool; z : string;}
+
+int main () {
+    var b = new a{y = true; z = "Hej"; x = 67;};
+    return b.x;
+}

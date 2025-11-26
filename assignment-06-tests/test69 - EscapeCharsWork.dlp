@@ -1,0 +1,11 @@
+// Escape charaters and line seperated strings work (Positive test)
+int main () {
+    var s = "hello \n\t\r\\'\"\b";
+    output_string (s, get_stdout());
+    var s2 = "hihi 
+    wqeqw
+    da
+    ";
+    output_string (s2, get_stdout());
+    return 1;
+}

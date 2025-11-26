@@ -1,0 +1,8 @@
+// LengthOf doesnt work on other types (Negative test);
+int main () {
+    var x = 2;
+    var y = true;
+    var sizex = length_of(x);
+    var sizey = length_of(y);
+    return 1;
+}

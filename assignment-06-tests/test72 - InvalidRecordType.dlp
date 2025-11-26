@@ -1,0 +1,7 @@
+//Record name is not defined (Negative test)
+record a {}
+
+int main() {
+    var b = new c{};
+    return 1;
+}

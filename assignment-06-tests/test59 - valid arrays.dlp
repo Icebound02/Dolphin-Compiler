@@ -1,0 +1,60 @@
+// Valid program that returns 5
+
+
+record Pair{
+ x : int;
+ y : int;
+}
+
+int main() {
+    // Arrays of all types with type explicit
+    var arrlength = 2;
+    var intarr : [int] = new int[arrlength + 3];
+    var boolarr : [bool] = new bool[20];
+    var stringarr : [string] = new string[5];
+    var recordarr : [Pair] = new Pair[2];
+    var bytearr : [byte] = new byte[25];
+    // And implicit
+    var imp_intarr = new int[5];
+    var imp_boolarr = new bool[2];
+    var imp_stringarr = new string[5];
+    var imp_recordarr = new Pair[2];
+    var imp_bytearr = new byte[25];
+    
+    // Accessing and mutating arrays
+    // anonymous array?
+    new int[2][1] = 5;
+    intarr[4] = 1;
+    for (var i = 0; i > 20; i = i + 1){
+        var res = false;
+        if (i % 2 == 0){
+            res = true;
+        }
+        boolarr[i] = res;
+    }
+    
+    var p = new Pair{x = 2; y = 3;};
+    imp_recordarr[0] = p;
+    if (intarr[4] == 1 + intarr[2]) {
+        intarr[0] = 1;
+    } 
+    
+    // Also test multi dimensional arrays
+    var arrayofintarrays : [[int]] = new [int][1];
+    arrayofintarrays[0] = new int[1+1];
+    arrayofintarrays[0][1] = 4;
+    arrayofintarrays[0][0] = arrayofintarrays[0][1] - 1;
+    
+    var ref_intarr = intarr;
+    var value = ref_intarr[4]; // 1
+    print_integer(value);
+    if (ref_intarr == intarr) {
+        value = value + 1; // 2
+    }
+    print_integer(value);
+    value = intarr[0] + value; // 3
+    print_integer(value);
+    value = value + imp_recordarr[0].x; // 5
+    print_integer(value);
+    return value;
+}
