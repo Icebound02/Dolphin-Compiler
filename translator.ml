@@ -240,7 +240,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       [
         add_insn (None, Ll.Store(translate_typ tp, rexpop, lvalop));
       ] in
-    lvalins @ rexpins @ ins, lvalop
+    lvalins @ rexpins @ ins, rexpop
   | TAst.Rcrd {rcrdtp = TAst.RecordName{name; }; fields} ->
       let recname = Symbol.symbol ( record_prefix ^ (Symbol.name name) )in
       let rc = lookup_record env recname in
