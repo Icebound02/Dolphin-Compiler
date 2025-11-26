@@ -105,7 +105,7 @@ and type_of_lval = function
     TAst.RetTyp tp
 
 and translate_type_to_default (env : environment) (typ: TAst.typ) = match typ with
-  |TAst.Int -> Ll.IConst64 0L
+  | TAst.Int -> Ll.IConst64 0L
   | TAst.Bool -> Ll.IConst1 false
   | TAst.Str -> let str = lookup_string env (Symbol.symbol "") in
     str
@@ -281,7 +281,7 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       let length_ins, length_op = translate_expr env len in
       let arrop_x = fresh_variable_gen () in
       let default_ins = [
-        add_alloca (defaultx, typ);
+        add_alloca (defaultx, Ll.Ptr);
         add_insn (None, Ll.Store (typ, elemdefaultop, Ll.Id defaultx));
         add_insn (Some size_ptr_x, Ll.Gep (typ, Ll.Null, [Ll.IConst32 1l]));
         add_insn (Some size_x, Ll.Ptrtoint (Ll.Id size_ptr_x, Ll.I32));
@@ -326,6 +326,7 @@ and translate_lval (env : environment) (lval : TAst.lval) : (buildlet list * Ll.
       let outofbounds_b = fresh_variable_gen () in
       let not_outofbounds_b = fresh_variable_gen () in
       let pointer_to_element = fresh_variable_gen () in
+      let pointer_to_element_real = fresh_variable_gen () in
       let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
       let ins = [
         add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 0l]));
@@ -345,8 +346,9 @@ and translate_lval (env : environment) (lval : TAst.lval) : (buildlet list * Ll.
         start_block (not_outofbounds_b);
         (* Actually perform the index access*)
         add_insn (Some pointer_to_element, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 1l; index_op]));
+        add_insn (Some pointer_to_element_real, Ll.Gep(lltp, Ll.Id pointer_to_element, [index_op]));
       ] in
-      arr_ins @ index_ins @ ins, Ll.Id pointer_to_element, lltp
+      arr_ins @ index_ins @ ins, Ll.Id pointer_to_element_real, lltp
     | Fld {rcrd = rc; field = TAst.FieldRecord{name = fname; typ}; rcrdname = TAst.RecordName{name = rname;}} -> 
       let exp_ins, op = translate_expr env rc in
       let rcrd_name = Symbol.symbol (record_prefix ^ Symbol.name rname) in
