@@ -1,8 +1,6 @@
 module TAst = TypedAst
 open CfgBuilder
 
-exception Unimplemented
-
 module StringSet = Set.Make(String)
 
 let function_prefix = "dolphin_"
@@ -96,7 +94,8 @@ let rec type_of_expr = function
   | TAst.Arr {tp; _} -> TAst.RetTyp (TAst.Array{typ = tp;})
   | TAst.Call {tp; _} -> tp
   | TAst.CommaExpr {tp; _} -> tp
-  | _ -> raise Unimplemented
+  | TAst.LengthOf _ -> TAst.RetTyp (TAst.Int)
+  | TAst.Nil _ -> failwith "Nil is not implemented"
 and type_of_lval = function
   | TAst.Var {tp; _} -> TAst.RetTyp tp
   | TAst.Fld{field = TAst.FieldRecord{typ; _}; _} -> 
