@@ -1,4 +1,4 @@
-Works - Returns 0
+//Works - Returns 0
 int main () {
 var x = 0, y = 10, z = 420;
 while (true) {
