@@ -139,7 +139,7 @@ x61:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x62:
- %x63 = icmp sgt i64 1, %x59
+ %x63 = icmp sge i64 1, %x59
  br i1 %x63, label %x64, label %x65
 x64:
  call void @report_error_array_index_out_of_bounds ()
@@ -157,7 +157,7 @@ x72:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x73:
- %x74 = icmp sgt i64 4, %x70
+ %x74 = icmp sge i64 4, %x70
  br i1 %x74, label %x75, label %x76
 x75:
  call void @report_error_array_index_out_of_bounds ()
@@ -197,7 +197,7 @@ x99:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x100:
- %x101 = icmp sgt i64 %x95, %x97
+ %x101 = icmp sge i64 %x95, %x97
  br i1 %x101, label %x102, label %x103
 x102:
  call void @report_error_array_index_out_of_bounds ()
@@ -226,7 +226,7 @@ x117:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x118:
- %x119 = icmp sgt i64 0, %x115
+ %x119 = icmp sge i64 0, %x115
  br i1 %x119, label %x120, label %x121
 x120:
  call void @report_error_array_index_out_of_bounds ()
@@ -245,7 +245,7 @@ x142:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x143:
- %x144 = icmp sgt i64 4, %x140
+ %x144 = icmp sge i64 4, %x140
  br i1 %x144, label %x145, label %x146
 x145:
  call void @report_error_array_index_out_of_bounds ()
@@ -263,7 +263,7 @@ x154:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x155:
- %x156 = icmp sgt i64 2, %x152
+ %x156 = icmp sge i64 2, %x152
  br i1 %x156, label %x157, label %x158
 x157:
  call void @report_error_array_index_out_of_bounds ()
@@ -285,7 +285,7 @@ x129:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x130:
- %x131 = icmp sgt i64 0, %x127
+ %x131 = icmp sge i64 0, %x127
  br i1 %x131, label %x132, label %x133
 x132:
  call void @report_error_array_index_out_of_bounds ()
@@ -310,7 +310,7 @@ x173:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x174:
- %x175 = icmp sgt i64 0, %x171
+ %x175 = icmp sge i64 0, %x171
  br i1 %x175, label %x176, label %x177
 x176:
  call void @report_error_array_index_out_of_bounds ()
@@ -333,7 +333,7 @@ x189:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x190:
- %x191 = icmp sgt i64 0, %x187
+ %x191 = icmp sge i64 0, %x187
  br i1 %x191, label %x192, label %x193
 x192:
  call void @report_error_array_index_out_of_bounds ()
@@ -350,7 +350,7 @@ x200:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x201:
- %x202 = icmp sgt i64 1, %x198
+ %x202 = icmp sge i64 1, %x198
  br i1 %x202, label %x203, label %x204
 x203:
  call void @report_error_array_index_out_of_bounds ()
@@ -368,7 +368,7 @@ x211:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x212:
- %x213 = icmp sgt i64 0, %x209
+ %x213 = icmp sge i64 0, %x209
  br i1 %x213, label %x214, label %x215
 x214:
  call void @report_error_array_index_out_of_bounds ()
@@ -385,7 +385,7 @@ x222:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x223:
- %x224 = icmp sgt i64 0, %x220
+ %x224 = icmp sge i64 0, %x220
  br i1 %x224, label %x225, label %x226
 x225:
  call void @report_error_array_index_out_of_bounds ()
@@ -402,7 +402,7 @@ x233:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x234:
- %x235 = icmp sgt i64 0, %x231
+ %x235 = icmp sge i64 0, %x231
  br i1 %x235, label %x236, label %x237
 x236:
  call void @report_error_array_index_out_of_bounds ()
@@ -419,7 +419,7 @@ x244:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x245:
- %x246 = icmp sgt i64 1, %x242
+ %x246 = icmp sge i64 1, %x242
  br i1 %x246, label %x247, label %x248
 x247:
  call void @report_error_array_index_out_of_bounds ()
@@ -441,7 +441,7 @@ x260:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x261:
- %x262 = icmp sgt i64 4, %x258
+ %x262 = icmp sge i64 4, %x258
  br i1 %x262, label %x263, label %x264
 x263:
  call void @report_error_array_index_out_of_bounds ()
@@ -474,7 +474,7 @@ x281:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x282:
- %x283 = icmp sgt i64 0, %x279
+ %x283 = icmp sge i64 0, %x279
  br i1 %x283, label %x284, label %x285
 x284:
  call void @report_error_array_index_out_of_bounds ()
@@ -498,7 +498,7 @@ x297:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x298:
- %x299 = icmp sgt i64 0, %x295
+ %x299 = icmp sge i64 0, %x295
  br i1 %x299, label %x300, label %x301
 x300:
  call void @report_error_array_index_out_of_bounds ()

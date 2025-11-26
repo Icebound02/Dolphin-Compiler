@@ -325,8 +325,8 @@ and translate_lval (env : environment) (lval : TAst.lval) : (buildlet list * Ll.
       let outofbounds_res = fresh_variable_gen () in
       let outofbounds_b = fresh_variable_gen () in
       let not_outofbounds_b = fresh_variable_gen () in
+      let pointer_to_array = fresh_variable_gen () in
       let pointer_to_element = fresh_variable_gen () in
-      let pointer_to_element_real = fresh_variable_gen () in
       let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
       let ins = [
         add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 0l]));
@@ -338,17 +338,17 @@ and translate_lval (env : environment) (lval : TAst.lval) : (buildlet list * Ll.
         term_block (Ll.Unreachable);
         start_block (is_gtzero_b);
         (*Continue if its less than size*)
-        add_insn (Some outofbounds_res, Ll.Icmp (Ll.Sgt, Ll.I64, index_op, Ll.Id array_size));
+        add_insn (Some outofbounds_res, Ll.Icmp (Ll.Sge, Ll.I64, index_op, Ll.Id array_size));
         term_block (Ll.Cbr (Ll.Id outofbounds_res, outofbounds_b, not_outofbounds_b));
         start_block (outofbounds_b);
         add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
         term_block (Ll.Unreachable);
         start_block (not_outofbounds_b);
         (* Actually perform the index access*)
-        add_insn (Some pointer_to_element, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 1l; index_op]));
-        add_insn (Some pointer_to_element_real, Ll.Gep(lltp, Ll.Id pointer_to_element, [index_op]));
+        add_insn (Some pointer_to_array, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 1l; index_op]));
+        add_insn (Some pointer_to_element, Ll.Gep(lltp, Ll.Id pointer_to_array, [index_op]));
       ] in
-      arr_ins @ index_ins @ ins, Ll.Id pointer_to_element_real, lltp
+      arr_ins @ index_ins @ ins, Ll.Id pointer_to_element, lltp
     | Fld {rcrd = rc; field = TAst.FieldRecord{name = fname; typ}; rcrdname = TAst.RecordName{name = rname;}} -> 
       let exp_ins, op = translate_expr env rc in
       let rcrd_name = Symbol.symbol (record_prefix ^ Symbol.name rname) in
