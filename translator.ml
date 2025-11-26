@@ -344,7 +344,7 @@ and translate_lval (env : environment) (lval : TAst.lval) : (buildlet list * Ll.
         term_block (Ll.Unreachable);
         start_block (not_outofbounds_b);
         (* Actually perform the index access*)
-        add_insn (Some pointer_to_array, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 1l; index_op]));
+        add_insn (Some pointer_to_array, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 1l]));
         add_insn (Some pointer_to_element, Ll.Gep(lltp, Ll.Id pointer_to_array, [index_op]));
       ] in
       arr_ins @ index_ins @ ins, Ll.Id pointer_to_element, lltp
