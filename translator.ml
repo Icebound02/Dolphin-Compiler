@@ -705,7 +705,7 @@ let rec get_strings_from_stmt(stm : TAst.statement) (string_set : StringSet.t) :
   | IfThenElseStm {cond; thbr; elbro} -> let up_string_set1 = get_string_from_expr cond string_set in
                                         let up_string_set2 = get_strings_from_stmt thbr string_set in
                                         let up_string_set3 = if Option.is_some elbro then
-                                          get_strings_from_stmt stm string_set else string_set in
+                                          get_strings_from_stmt (Option.get elbro) string_set else string_set in
                                           StringSet.union (StringSet.union up_string_set1 up_string_set2) up_string_set3
   | WhileStm {cond; body} -> let up_string_set1 = get_string_from_expr cond string_set in
                             let up_string_set2 = get_strings_from_stmt body string_set in
