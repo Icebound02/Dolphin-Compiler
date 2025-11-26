@@ -44,14 +44,15 @@ declare void @report_error_nil_access()
 declare void @report_error_division_by_zero()
 
 define i64 @dolphin_main () {
- %x222 = alloca i64
- %x220 = alloca ptr
- %x157 = alloca i64
- %x143 = alloca ptr
- %x142 = alloca ptr
- %x91 = alloca ptr
- %x73 = alloca i1
- %x68 = alloca i64
+ %x241 = alloca i64
+ %x239 = alloca ptr
+ %x172 = alloca i64
+ %x158 = alloca ptr
+ %x157 = alloca ptr
+ %x104 = alloca ptr
+ %x86 = alloca i1
+ %x81 = alloca i64
+ %x54 = alloca i64
  %x50 = alloca i8
  %x49 = alloca ptr
  %x45 = alloca ptr
@@ -126,175 +127,175 @@ define i64 @dolphin_main () {
  %x52 = ptrtoint ptr %x51 to i32
  %x53 = call ptr @allocate_array (i32 %x52, i64 25, ptr %x50)
  store ptr %x53, ptr %x49
- %x54 = load ptr, ptr %x2
- %x55 = getelementptr %array_type, ptr %x54, i32 0
- %x56 = load i64, ptr %x55
- %x57 = icmp slt i64 4, 0
- br i1 %x57, label %x58, label %x59
-x58:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x59:
- %x60 = icmp sgt i64 4, %x56
+ store i64 0, ptr %x54
+ %x55 = getelementptr i64, ptr null, i32 1
+ %x56 = ptrtoint ptr %x55 to i32
+ %x57 = call ptr @allocate_array (i32 %x56, i64 2, ptr %x54)
+ %x58 = getelementptr %array_type, ptr %x57, i32 0, i32 0
+ %x59 = load i64, ptr %x58
+ %x60 = icmp slt i64 1, 0
  br i1 %x60, label %x61, label %x62
 x61:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x62:
- %x63 = getelementptr %array_type, ptr %x54, i64 4
- store i64 1, ptr %x63
- store i64 0, ptr %x68
- br label %x65
+ %x63 = icmp sgt i64 1, %x59
+ br i1 %x63, label %x64, label %x65
 x64:
- %x71 = load i64, ptr %x68
- %x72 = add i64 %x71, 1
- store i64 %x72, ptr %x68
- br label %x65
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
 x65:
+ %x66 = getelementptr %array_type, ptr %x57, i32 0, i32 1, i64 1
+ store i64 5, ptr %x66
+ %x67 = load ptr, ptr %x2
+ %x68 = getelementptr %array_type, ptr %x67, i32 0, i32 0
  %x69 = load i64, ptr %x68
- %x70 = icmp sgt i64 %x69, 20
- br i1 %x70, label %x66, label %x67
-x66:
- store i1 0, ptr %x73
- %x76 = load i64, ptr %x68
- %x77 = srem i64 %x76, 2
- %x78 = icmp eq i64 %x77, 0
- br i1 %x78, label %x74, label %x75
+ %x70 = icmp slt i64 4, 0
+ br i1 %x70, label %x71, label %x72
+x71:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x72:
+ %x73 = icmp sgt i64 4, %x69
+ br i1 %x73, label %x74, label %x75
 x74:
- store i1 1, ptr %x73
- br label %x75
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
 x75:
- %x79 = load ptr, ptr %x9
- %x80 = load i64, ptr %x68
- %x81 = getelementptr %array_type, ptr %x79, i32 0
+ %x76 = getelementptr %array_type, ptr %x67, i32 0, i32 1, i64 4
+ store i64 1, ptr %x76
+ store i64 0, ptr %x81
+ br label %x78
+x77:
+ %x84 = load i64, ptr %x81
+ %x85 = add i64 %x84, 1
+ store i64 %x85, ptr %x81
+ br label %x78
+x78:
  %x82 = load i64, ptr %x81
- %x83 = icmp slt i64 %x80, 0
- br i1 %x83, label %x84, label %x85
-x84:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x85:
- %x86 = icmp sgt i64 %x80, %x82
- br i1 %x86, label %x87, label %x88
+ %x83 = icmp sgt i64 %x82, 20
+ br i1 %x83, label %x79, label %x80
+x79:
+ store i1 0, ptr %x86
+ %x89 = load i64, ptr %x81
+ %x90 = srem i64 %x89, 2
+ %x91 = icmp eq i64 %x90, 0
+ br i1 %x91, label %x87, label %x88
 x87:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
+ store i1 1, ptr %x86
+ br label %x88
 x88:
- %x89 = getelementptr %array_type, ptr %x79, i64 %x80
- %x90 = load i1, ptr %x73
- store i1 %x90, ptr %x89
- br label %x64
-x67:
- %x92 = getelementptr %dolphin_record_Pair, ptr null, i32 1
- %x93 = ptrtoint ptr %x92 to i32
- %x94 = call ptr @allocate_record (i32 %x93)
- %x95 = getelementptr %dolphin_record_Pair, ptr %x94, i32 0, i32 0
- store i64 2, ptr %x95
- %x96 = getelementptr %dolphin_record_Pair, ptr %x94, i32 0, i32 1
- store i64 3, ptr %x96
- store ptr %x94, ptr %x91
- %x97 = load ptr, ptr %x44
- %x98 = getelementptr %array_type, ptr %x97, i32 0
- %x99 = load i64, ptr %x98
- %x100 = icmp slt i64 0, 0
- br i1 %x100, label %x101, label %x102
+ %x92 = load ptr, ptr %x9
+ %x93 = load i64, ptr %x81
+ %x94 = getelementptr %array_type, ptr %x92, i32 0, i32 0
+ %x95 = load i64, ptr %x94
+ %x96 = icmp slt i64 %x93, 0
+ br i1 %x96, label %x97, label %x98
+x97:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x98:
+ %x99 = icmp sgt i64 %x93, %x95
+ br i1 %x99, label %x100, label %x101
+x100:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
 x101:
+ %x102 = getelementptr %array_type, ptr %x92, i32 0, i32 1, i64 %x93
+ %x103 = load i1, ptr %x86
+ store i1 %x103, ptr %x102
+ br label %x77
+x80:
+ %x105 = getelementptr %dolphin_record_Pair, ptr null, i32 1
+ %x106 = ptrtoint ptr %x105 to i32
+ %x107 = call ptr @allocate_record (i32 %x106)
+ %x108 = getelementptr %dolphin_record_Pair, ptr %x107, i32 0, i32 0
+ store i64 2, ptr %x108
+ %x109 = getelementptr %dolphin_record_Pair, ptr %x107, i32 0, i32 1
+ store i64 3, ptr %x109
+ store ptr %x107, ptr %x104
+ %x110 = load ptr, ptr %x44
+ %x111 = getelementptr %array_type, ptr %x110, i32 0, i32 0
+ %x112 = load i64, ptr %x111
+ %x113 = icmp slt i64 0, 0
+ br i1 %x113, label %x114, label %x115
+x114:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x102:
- %x103 = icmp sgt i64 0, %x99
- br i1 %x103, label %x104, label %x105
-x104:
+x115:
+ %x116 = icmp sgt i64 0, %x112
+ br i1 %x116, label %x117, label %x118
+x117:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x105:
- %x106 = getelementptr %array_type, ptr %x97, i64 0
- %x107 = load ptr, ptr %x91
- store ptr %x107, ptr %x106
- %x120 = load ptr, ptr %x2
- %x121 = getelementptr %array_type, ptr %x120, i32 0
- %x122 = load i64, ptr %x121
- %x123 = icmp slt i64 4, 0
- br i1 %x123, label %x124, label %x125
-x124:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x125:
- %x126 = icmp sgt i64 4, %x122
- br i1 %x126, label %x127, label %x128
-x127:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x128:
- %x129 = getelementptr %array_type, ptr %x120, i64 4
- %x130 = load ptr, ptr %x2
- %x131 = getelementptr %array_type, ptr %x130, i32 0
- %x132 = load i64, ptr %x131
- %x133 = icmp slt i64 2, 0
- br i1 %x133, label %x134, label %x135
-x134:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x135:
- %x136 = icmp sgt i64 2, %x132
+x118:
+ %x119 = getelementptr %array_type, ptr %x110, i32 0, i32 1, i64 0
+ %x120 = load ptr, ptr %x104
+ store ptr %x120, ptr %x119
+ %x133 = load ptr, ptr %x2
+ %x134 = getelementptr %array_type, ptr %x133, i32 0, i32 0
+ %x135 = load i64, ptr %x134
+ %x136 = icmp slt i64 4, 0
  br i1 %x136, label %x137, label %x138
 x137:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x138:
- %x139 = getelementptr %array_type, ptr %x130, i64 2
- %x140 = add i64 1, %x139
- %x141 = icmp eq i64 %x129, %x140
- br i1 %x141, label %x118, label %x119
-x118:
- %x108 = load ptr, ptr %x2
- %x109 = getelementptr %array_type, ptr %x108, i32 0
- %x110 = load i64, ptr %x109
- %x111 = icmp slt i64 0, 0
- br i1 %x111, label %x112, label %x113
-x112:
+ %x139 = icmp sgt i64 4, %x135
+ br i1 %x139, label %x140, label %x141
+x140:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x113:
- %x114 = icmp sgt i64 0, %x110
- br i1 %x114, label %x115, label %x116
-x115:
+x141:
+ %x142 = getelementptr %array_type, ptr %x133, i32 0, i32 1, i64 4
+ %x143 = load i64, ptr %x142
+ %x144 = load ptr, ptr %x2
+ %x145 = getelementptr %array_type, ptr %x144, i32 0, i32 0
+ %x146 = load i64, ptr %x145
+ %x147 = icmp slt i64 2, 0
+ br i1 %x147, label %x148, label %x149
+x148:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x116:
- %x117 = getelementptr %array_type, ptr %x108, i64 0
- store i64 1, ptr %x117
- br label %x119
-x119:
- store ptr null, ptr %x143
- %x144 = getelementptr ptr, ptr null, i32 1
- %x145 = ptrtoint ptr %x144 to i32
- %x146 = call ptr @allocate_array (i32 %x145, i64 1, ptr %x143)
- store ptr %x146, ptr %x142
- %x147 = load ptr, ptr %x142
- %x148 = getelementptr %array_type, ptr %x147, i32 0
- %x149 = load i64, ptr %x148
- %x150 = icmp slt i64 0, 0
+x149:
+ %x150 = icmp sgt i64 2, %x146
  br i1 %x150, label %x151, label %x152
 x151:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x152:
- %x153 = icmp sgt i64 0, %x149
- br i1 %x153, label %x154, label %x155
-x154:
+ %x153 = getelementptr %array_type, ptr %x144, i32 0, i32 1, i64 2
+ %x154 = load i64, ptr %x153
+ %x155 = add i64 1, %x154
+ %x156 = icmp eq i64 %x143, %x155
+ br i1 %x156, label %x131, label %x132
+x131:
+ %x121 = load ptr, ptr %x2
+ %x122 = getelementptr %array_type, ptr %x121, i32 0, i32 0
+ %x123 = load i64, ptr %x122
+ %x124 = icmp slt i64 0, 0
+ br i1 %x124, label %x125, label %x126
+x125:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x155:
- %x156 = getelementptr %array_type, ptr %x147, i64 0
- %x160 = add i64 1, 1
- store i64 0, ptr %x157
- %x158 = getelementptr i64, ptr null, i32 1
- %x159 = ptrtoint ptr %x158 to i32
- %x161 = call ptr @allocate_array (i32 %x159, i64 %x160, ptr %x157)
- store ptr %x161, ptr %x156
- %x162 = load ptr, ptr %x142
- %x163 = getelementptr %array_type, ptr %x162, i32 0
+x126:
+ %x127 = icmp sgt i64 0, %x123
+ br i1 %x127, label %x128, label %x129
+x128:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x129:
+ %x130 = getelementptr %array_type, ptr %x121, i32 0, i32 1, i64 0
+ store i64 1, ptr %x130
+ br label %x132
+x132:
+ store ptr null, ptr %x158
+ %x159 = getelementptr ptr, ptr null, i32 1
+ %x160 = ptrtoint ptr %x159 to i32
+ %x161 = call ptr @allocate_array (i32 %x160, i64 1, ptr %x158)
+ store ptr %x161, ptr %x157
+ %x162 = load ptr, ptr %x157
+ %x163 = getelementptr %array_type, ptr %x162, i32 0, i32 0
  %x164 = load i64, ptr %x163
  %x165 = icmp slt i64 0, 0
  br i1 %x165, label %x166, label %x167
@@ -308,158 +309,195 @@ x169:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x170:
- %x171 = getelementptr %array_type, ptr %x162, i64 0
- %x172 = getelementptr %array_type, ptr %x171, i32 0
- %x173 = load i64, ptr %x172
- %x174 = icmp slt i64 1, 0
- br i1 %x174, label %x175, label %x176
-x175:
+ %x171 = getelementptr %array_type, ptr %x162, i32 0, i32 1, i64 0
+ %x175 = add i64 1, 1
+ store i64 0, ptr %x172
+ %x173 = getelementptr i64, ptr null, i32 1
+ %x174 = ptrtoint ptr %x173 to i32
+ %x176 = call ptr @allocate_array (i32 %x174, i64 %x175, ptr %x172)
+ store ptr %x176, ptr %x171
+ %x177 = load ptr, ptr %x157
+ %x178 = getelementptr %array_type, ptr %x177, i32 0, i32 0
+ %x179 = load i64, ptr %x178
+ %x180 = icmp slt i64 0, 0
+ br i1 %x180, label %x181, label %x182
+x181:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x176:
- %x177 = icmp sgt i64 1, %x173
- br i1 %x177, label %x178, label %x179
-x178:
+x182:
+ %x183 = icmp sgt i64 0, %x179
+ br i1 %x183, label %x184, label %x185
+x184:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x179:
- %x180 = getelementptr %array_type, ptr %x171, i64 1
- store i64 4, ptr %x180
- %x181 = load ptr, ptr %x142
- %x182 = getelementptr %array_type, ptr %x181, i32 0
- %x183 = load i64, ptr %x182
- %x184 = icmp slt i64 0, 0
- br i1 %x184, label %x185, label %x186
 x185:
+ %x186 = getelementptr %array_type, ptr %x177, i32 0, i32 1, i64 0
+ %x187 = load ptr, ptr %x186
+ %x188 = getelementptr %array_type, ptr %x187, i32 0, i32 0
+ %x189 = load i64, ptr %x188
+ %x190 = icmp slt i64 1, 0
+ br i1 %x190, label %x191, label %x192
+x191:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x186:
- %x187 = icmp sgt i64 0, %x183
- br i1 %x187, label %x188, label %x189
-x188:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x189:
- %x190 = getelementptr %array_type, ptr %x181, i64 0
- %x191 = getelementptr %array_type, ptr %x190, i32 0
- %x192 = load i64, ptr %x191
- %x193 = icmp slt i64 0, 0
+x192:
+ %x193 = icmp sgt i64 1, %x189
  br i1 %x193, label %x194, label %x195
 x194:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x195:
- %x196 = icmp sgt i64 0, %x192
- br i1 %x196, label %x197, label %x198
-x197:
+ %x196 = getelementptr %array_type, ptr %x187, i32 0, i32 1, i64 1
+ store i64 4, ptr %x196
+ %x197 = load ptr, ptr %x157
+ %x198 = getelementptr %array_type, ptr %x197, i32 0, i32 0
+ %x199 = load i64, ptr %x198
+ %x200 = icmp slt i64 0, 0
+ br i1 %x200, label %x201, label %x202
+x201:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x198:
- %x199 = getelementptr %array_type, ptr %x190, i64 0
- %x200 = load ptr, ptr %x142
- %x201 = getelementptr %array_type, ptr %x200, i32 0
- %x202 = load i64, ptr %x201
- %x203 = icmp slt i64 0, 0
+x202:
+ %x203 = icmp sgt i64 0, %x199
  br i1 %x203, label %x204, label %x205
 x204:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
 x205:
- %x206 = icmp sgt i64 0, %x202
- br i1 %x206, label %x207, label %x208
-x207:
+ %x206 = getelementptr %array_type, ptr %x197, i32 0, i32 1, i64 0
+ %x207 = load ptr, ptr %x206
+ %x208 = getelementptr %array_type, ptr %x207, i32 0, i32 0
+ %x209 = load i64, ptr %x208
+ %x210 = icmp slt i64 0, 0
+ br i1 %x210, label %x211, label %x212
+x211:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x208:
- %x209 = getelementptr %array_type, ptr %x200, i64 0
- %x210 = getelementptr %array_type, ptr %x209, i32 0
- %x211 = load i64, ptr %x210
- %x212 = icmp slt i64 1, 0
- br i1 %x212, label %x213, label %x214
-x213:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
+x212:
+ %x213 = icmp sgt i64 0, %x209
+ br i1 %x213, label %x214, label %x215
 x214:
- %x215 = icmp sgt i64 1, %x211
- br i1 %x215, label %x216, label %x217
-x216:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x217:
- %x218 = getelementptr %array_type, ptr %x209, i64 1
- %x219 = sub i64 %x218, 1
- store i64 %x219, ptr %x199
- %x221 = load ptr, ptr %x2
- store ptr %x221, ptr %x220
- %x223 = load ptr, ptr %x220
- %x224 = getelementptr %array_type, ptr %x223, i32 0
- %x225 = load i64, ptr %x224
- %x226 = icmp slt i64 4, 0
- br i1 %x226, label %x227, label %x228
-x227:
+x215:
+ %x216 = getelementptr %array_type, ptr %x207, i32 0, i32 1, i64 0
+ %x217 = load ptr, ptr %x157
+ %x218 = getelementptr %array_type, ptr %x217, i32 0, i32 0
+ %x219 = load i64, ptr %x218
+ %x220 = icmp slt i64 0, 0
+ br i1 %x220, label %x221, label %x222
+x221:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x228:
- %x229 = icmp sgt i64 4, %x225
- br i1 %x229, label %x230, label %x231
-x230:
+x222:
+ %x223 = icmp sgt i64 0, %x219
+ br i1 %x223, label %x224, label %x225
+x224:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
+x225:
+ %x226 = getelementptr %array_type, ptr %x217, i32 0, i32 1, i64 0
+ %x227 = load ptr, ptr %x226
+ %x228 = getelementptr %array_type, ptr %x227, i32 0, i32 0
+ %x229 = load i64, ptr %x228
+ %x230 = icmp slt i64 1, 0
+ br i1 %x230, label %x231, label %x232
 x231:
- %x232 = getelementptr %array_type, ptr %x223, i64 4
- store i64 %x232, ptr %x222
- %x237 = load ptr, ptr %x220
- %x238 = load ptr, ptr %x2
- %x239 = icmp eq ptr %x237, %x238
- br i1 %x239, label %x235, label %x236
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x232:
+ %x233 = icmp sgt i64 1, %x229
+ br i1 %x233, label %x234, label %x235
+x234:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
 x235:
- %x233 = load i64, ptr %x222
- %x234 = add i64 %x233, 1
- store i64 %x234, ptr %x222
- br label %x236
-x236:
+ %x236 = getelementptr %array_type, ptr %x227, i32 0, i32 1, i64 1
+ %x237 = load i64, ptr %x236
+ %x238 = sub i64 %x237, 1
+ store i64 %x238, ptr %x216
  %x240 = load ptr, ptr %x2
- %x241 = getelementptr %array_type, ptr %x240, i32 0
- %x242 = load i64, ptr %x241
- %x243 = icmp slt i64 0, 0
- br i1 %x243, label %x244, label %x245
-x244:
+ store ptr %x240, ptr %x239
+ %x242 = load ptr, ptr %x239
+ %x243 = getelementptr %array_type, ptr %x242, i32 0, i32 0
+ %x244 = load i64, ptr %x243
+ %x245 = icmp slt i64 4, 0
+ br i1 %x245, label %x246, label %x247
+x246:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x245:
- %x246 = icmp sgt i64 0, %x242
- br i1 %x246, label %x247, label %x248
 x247:
+ %x248 = icmp sgt i64 4, %x244
+ br i1 %x248, label %x249, label %x250
+x249:
  call void @report_error_array_index_out_of_bounds ()
  unreachable
-x248:
- %x249 = getelementptr %array_type, ptr %x240, i64 0
- %x250 = load i64, ptr %x222
- %x251 = add i64 %x249, %x250
- store i64 %x251, ptr %x222
- %x252 = load i64, ptr %x222
- %x253 = load ptr, ptr %x44
- %x254 = getelementptr %array_type, ptr %x253, i32 0
- %x255 = load i64, ptr %x254
- %x256 = icmp slt i64 0, 0
- br i1 %x256, label %x257, label %x258
+x250:
+ %x251 = getelementptr %array_type, ptr %x242, i32 0, i32 1, i64 4
+ %x252 = load i64, ptr %x251
+ store i64 %x252, ptr %x241
+ %x253 = load i64, ptr %x241
+ call void @print_integer (i64 %x253)
+ %x258 = load ptr, ptr %x239
+ %x259 = load ptr, ptr %x2
+ %x260 = icmp eq ptr %x258, %x259
+ br i1 %x260, label %x256, label %x257
+x256:
+ %x254 = load i64, ptr %x241
+ %x255 = add i64 %x254, 1
+ store i64 %x255, ptr %x241
+ br label %x257
 x257:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x258:
- %x259 = icmp sgt i64 0, %x255
- br i1 %x259, label %x260, label %x261
-x260:
- call void @report_error_array_index_out_of_bounds ()
- unreachable
-x261:
- %x262 = getelementptr %array_type, ptr %x253, i64 0
- %x263 = getelementptr %dolphin_record_Pair, ptr %x262, i32 0, i32 0
+ %x261 = load i64, ptr %x241
+ call void @print_integer (i64 %x261)
+ %x262 = load ptr, ptr %x2
+ %x263 = getelementptr %array_type, ptr %x262, i32 0, i32 0
  %x264 = load i64, ptr %x263
- %x265 = add i64 %x252, %x264
- store i64 %x265, ptr %x222
- %x267 = load i64, ptr %x222
- ret i64 %x267
+ %x265 = icmp slt i64 0, 0
+ br i1 %x265, label %x266, label %x267
 x266:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x267:
+ %x268 = icmp sgt i64 0, %x264
+ br i1 %x268, label %x269, label %x270
+x269:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x270:
+ %x271 = getelementptr %array_type, ptr %x262, i32 0, i32 1, i64 0
+ %x272 = load i64, ptr %x271
+ %x273 = load i64, ptr %x241
+ %x274 = add i64 %x272, %x273
+ store i64 %x274, ptr %x241
+ %x275 = load i64, ptr %x241
+ call void @print_integer (i64 %x275)
+ %x276 = load i64, ptr %x241
+ %x277 = load ptr, ptr %x44
+ %x278 = getelementptr %array_type, ptr %x277, i32 0, i32 0
+ %x279 = load i64, ptr %x278
+ %x280 = icmp slt i64 0, 0
+ br i1 %x280, label %x281, label %x282
+x281:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x282:
+ %x283 = icmp sgt i64 0, %x279
+ br i1 %x283, label %x284, label %x285
+x284:
+ call void @report_error_array_index_out_of_bounds ()
+ unreachable
+x285:
+ %x286 = getelementptr %array_type, ptr %x277, i32 0, i32 1, i64 0
+ %x287 = load ptr, ptr %x286
+ %x288 = getelementptr %dolphin_record_Pair, ptr %x287, i32 0, i32 0
+ %x289 = load i64, ptr %x288
+ %x290 = add i64 %x276, %x289
+ store i64 %x290, ptr %x241
+ %x291 = load i64, ptr %x241
+ call void @print_integer (i64 %x291)
+ %x293 = load i64, ptr %x241
+ ret i64 %x293
+x292:
  unreachable
 }

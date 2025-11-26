@@ -47,10 +47,14 @@ int main() {
     
     var ref_intarr = intarr;
     var value = ref_intarr[4]; // 1
+    print_integer(value);
     if (ref_intarr == intarr) {
         value = value + 1; // 2
     }
+    print_integer(value);
     value = intarr[0] + value; // 3
+    print_integer(value);
     value = value + imp_recordarr[0].x; // 5
+    print_integer(value);
     return value;
 }

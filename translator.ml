@@ -226,70 +226,16 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
           add_insn(Some length_x, Ll.Load(Ll.I64, Ll.Id length_ptr))
         ] in
         exp_ins @ length_ins, Ll.Id length_x
-  | TAst.Lval (Var {ident = Ident {sym}; tp = _}) -> 
-    (* Return the operand location of the lval *)
-    let x = fresh_variable_gen ()in
-    let op, ty = lookup_operand env sym in
-    let loadins = add_insn (Some x, Ll.Load (ty, op)) in
-    [loadins], Ll.Id x
-  | TAst.Lval (Fld {rcrd = rc; field = TAst.FieldRecord{name = fname; typ}; rcrdname = TAst.RecordName{name = rname;}}) -> 
-      let exp_ins, op = translate_expr env rc in
-      let rcrd_name = Symbol.symbol (record_prefix ^ Symbol.name rname) in
-      let record_fields = lookup_record env rcrd_name in
-      let idx = lookup_field_index fname record_fields in
-      let field_ptr = fresh_variable_gen() in
-      let retop = fresh_variable_gen() in
-      let access_ins = 
-        [
-          add_insn(Some field_ptr, Ll.Gep(Ll.Namedt rcrd_name, op, [Ll.IConst32 0l; Ll.IConst32 (Int32.of_int idx)]));
-          add_insn(Some retop, Ll.Load(translate_typ typ, Ll.Id field_ptr))
-        ] in
-      exp_ins @ access_ins, Ll.Id retop 
-
-  | TAst.Lval (TAst.Idx {arr; index; tp;}) ->
-    let arr_ins, arr_op = translate_expr env arr in
-    let index_ins, index_op = translate_expr env index in
-    let lltp = translate_typ tp in
-    let array_size_ptr = fresh_variable_gen () in
-    let array_size = fresh_variable_gen () in
-    let is_ltzero_res = fresh_variable_gen () in
-    let is_ltzero_b = fresh_variable_gen () in
-    let is_gtzero_b = fresh_variable_gen () in
-    let outofbounds_res = fresh_variable_gen () in
-    let outofbounds_b = fresh_variable_gen () in
-    let not_outofbounds_b = fresh_variable_gen () in
-    let pointer_to_element = fresh_variable_gen () in
-    let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
-    let ins = [
-      add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l]));
-      add_insn(Some array_size, Ll.Load(Ll.I64, Ll.Id array_size_ptr));
-      add_insn (Some is_ltzero_res, Ll.Icmp (Ll.Slt, Ll.I64, index_op, Ll.IConst64 0L));
-      term_block (Ll.Cbr (Ll.Id is_ltzero_res, is_ltzero_b, is_gtzero_b));
-      start_block (is_ltzero_b);
-      add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
-      term_block (Ll.Unreachable);
-      start_block (is_gtzero_b);
-      (*Continue if its less than size*)
-      add_insn (Some outofbounds_res, Ll.Icmp (Ll.Sgt, Ll.I64, index_op, Ll.Id array_size));
-      term_block (Ll.Cbr (Ll.Id outofbounds_res, outofbounds_b, not_outofbounds_b));
-      start_block (outofbounds_b);
-      add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
-      term_block (Ll.Unreachable);
-      start_block (not_outofbounds_b);
-      (* Actually perform the index access*)
-      add_insn (Some pointer_to_element, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [index_op]));
+  | TAst.Lval lval ->
+    let lval_ins, lvalop, typ = translate_lval env lval in
+    let x = fresh_variable_gen() in
+    let load_ins = [
+      add_insn(Some x, Ll.Load(typ, lvalop));
     ] in
-    arr_ins @ index_ins @ ins, Ll.Id pointer_to_element
-  | TAst.Assignment {lvl = (Var {ident = Ident {sym}; tp = _}); rhs = rexp; _} -> 
-    let op, ty = lookup_operand env sym in
-    let rexpins, rexpop = translate_expr env rexp in
-    let ins = 
-      [
-        add_insn (None, Ll.Store (ty, rexpop, op))
-      ] in
-    rexpins @ ins, rexpop (*Returns the lval operand*)
+    lval_ins @ load_ins, Ll.Id x
+
   | TAst.Assignment {lvl = lval; rhs = rexp; tp} ->
-    let lvalins, lvalop = translate_expr env (TAst.Lval lval) in
+    let lvalins, lvalop, _ = translate_lval env lval in
     let rexpins, rexpop = translate_expr env rexp in
     let ins = 
       [
@@ -343,7 +289,6 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
       ] in
       length_ins @ default_ins, Ll.Id arrop_x
 
-
   | TAst.Call {fname = Ident {sym}; args = expls; tp = typ} ->
     let translated_sym, _ = lookup_operand env sym in
     let var = 
@@ -365,6 +310,57 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
                                         (all_ins, rop)
   | _ -> failwith "Expression not implemented" 
 
+(* Should always return a pointer *)
+and translate_lval (env : environment) (lval : TAst.lval) : (buildlet list * Ll.operand * Ll.ty) =
+  match lval with
+    | TAst.Idx {arr; index; tp;} ->
+      let arr_ins, arr_op = translate_expr env arr in
+      let index_ins, index_op = translate_expr env index in
+      let lltp = translate_typ tp in
+      let array_size_ptr = fresh_variable_gen () in
+      let array_size = fresh_variable_gen () in
+      let is_ltzero_res = fresh_variable_gen () in
+      let is_ltzero_b = fresh_variable_gen () in
+      let is_gtzero_b = fresh_variable_gen () in
+      let outofbounds_res = fresh_variable_gen () in
+      let outofbounds_b = fresh_variable_gen () in
+      let not_outofbounds_b = fresh_variable_gen () in
+      let pointer_to_element = fresh_variable_gen () in
+      let index_out_of_bounds_fn = Symbol.symbol "report_error_array_index_out_of_bounds" in
+      let ins = [
+        add_insn(Some array_size_ptr, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 0l]));
+        add_insn(Some array_size, Ll.Load(Ll.I64, Ll.Id array_size_ptr));
+        add_insn (Some is_ltzero_res, Ll.Icmp (Ll.Slt, Ll.I64, index_op, Ll.IConst64 0L));
+        term_block (Ll.Cbr (Ll.Id is_ltzero_res, is_ltzero_b, is_gtzero_b));
+        start_block (is_ltzero_b);
+        add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
+        term_block (Ll.Unreachable);
+        start_block (is_gtzero_b);
+        (*Continue if its less than size*)
+        add_insn (Some outofbounds_res, Ll.Icmp (Ll.Sgt, Ll.I64, index_op, Ll.Id array_size));
+        term_block (Ll.Cbr (Ll.Id outofbounds_res, outofbounds_b, not_outofbounds_b));
+        start_block (outofbounds_b);
+        add_insn(None, Ll.Call (Ll.Void, Ll.Gid index_out_of_bounds_fn, []));
+        term_block (Ll.Unreachable);
+        start_block (not_outofbounds_b);
+        (* Actually perform the index access*)
+        add_insn (Some pointer_to_element, Ll.Gep((Ll.Namedt (Symbol.symbol "array_type")), arr_op, [Ll.IConst32 0l; Ll.IConst32 1l; index_op]));
+      ] in
+      arr_ins @ index_ins @ ins, Ll.Id pointer_to_element, lltp
+    | Fld {rcrd = rc; field = TAst.FieldRecord{name = fname; typ}; rcrdname = TAst.RecordName{name = rname;}} -> 
+      let exp_ins, op = translate_expr env rc in
+      let rcrd_name = Symbol.symbol (record_prefix ^ Symbol.name rname) in
+      let record_fields = lookup_record env rcrd_name in
+      let idx = lookup_field_index fname record_fields in
+      let field_ptr = fresh_variable_gen() in
+      let access_ins = 
+        [
+          add_insn(Some field_ptr, Ll.Gep(Ll.Namedt rcrd_name, op, [Ll.IConst32 0l; Ll.IConst32 (Int32.of_int idx)]));
+        ] in
+      exp_ins @ access_ins, Ll.Id field_ptr, translate_typ typ
+    | Var {ident = Ident {sym}; tp} -> 
+      let op, _ = lookup_operand env sym in
+      [], op, translate_typ tp
 let translate_single_declaration (env : environment) (decl : TAst.single_declaration) : (environment * buildlet list) =
   match decl with
   | Declaration {name = Ident {sym}; tp = typ; body = exp}-> 

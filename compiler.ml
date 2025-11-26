@@ -7,7 +7,6 @@
 open Lexer
 open Lexing
 
-exception Unimplemented
 
 let compile_prog_from_ast prog =
   (*PrintBox_text.output stdout (Pretty.program_to_tree prog);
