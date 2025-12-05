@@ -196,8 +196,21 @@ let rec translate_expr (env : environment) (expr:TAst.expr) : (buildlet list * L
             l @ r @ boins, Ll.Id x
           | Lt | Le | Gt | Ge | Eq | NEq -> 
             let exprtp = type_of_expr rexp in
-            let boins = add_insn (Some x, Ll.Icmp (translate_cnd binop, translate_rettyp exprtp, lop, rop)) in
-              l @ r @ [boins], Ll.Id x
+            let translated_typ = translate_rettyp exprtp in
+            let boins =
+            (
+              match exprtp with
+                | TAst.RetTyp TAst.Str -> 
+                  let callres_x = fresh_variable_gen () in
+                    [
+                      add_insn (Some callres_x, Ll.Call(Ll.I64, Ll.Gid(Symbol.symbol "compare_strings"), [translated_typ, lop; translated_typ, rop]));
+                      add_insn (Some x, Ll.Icmp (translate_cnd binop, Ll.I64, Ll.Id (callres_x), Ll.IConst64(0L) ))
+                    ]
+                | _ -> 
+                  let ins = add_insn (Some x, Ll.Icmp (translate_cnd binop, translated_typ, lop, rop)) in
+                  [ins]
+            ) in
+              l @ r @ boins, Ll.Id x
       )
   | TAst.UnOp {op = unop; operand = opexpr; _} ->
     let opins, op = translate_expr env opexpr in

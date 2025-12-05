@@ -1,0 +1,21 @@
+// Valid program
+// Should print 0, 0, 1, 1, 1, 0
+
+int main() {
+  var a = "aA";
+  var b = "bB";
+  var aAgain = "aA";
+  if (b>a){print_integer(0);}
+   else {print_integer(1);}
+  if (b>=a){print_integer(0);}
+   else {print_integer(1);}
+   if (b<a){print_integer(0);}
+   else {print_integer(1);}
+   if (b<=a){print_integer(0);}
+   else {print_integer(1);}
+   if (b==a){print_integer(0);}
+   else {print_integer(1);}
+   if (b!=a){print_integer(0);}
+   else {print_integer(1);}
+  return 0;
+}
